@@ -32,6 +32,12 @@ public class Veteriner
     [Display(Name = "E-posta")]
     public string Eposta { get; set; } = string.Empty;
 
+    // ASP.NET Core Identity kullanıcı anahtarı; veteriner yalnızca kendi randevularını görür.
+    // Henüz zorunlu değil; giriş katmanı sonraki günde bağlanacak.
+    [StringLength(450, ErrorMessage = "Kullanıcı kimliği en fazla 450 karakter olabilir.")]
+    [Display(Name = "Kullanıcı Kimliği")]
+    public string? IdentityUserId { get; set; }
+
     [Range(1, int.MaxValue, ErrorMessage = "Geçerli bir klinik seçilmelidir.")]
     [Display(Name = "Klinik")]
     public int KlinikId { get; set; }

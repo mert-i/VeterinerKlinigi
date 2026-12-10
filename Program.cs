@@ -1,7 +1,14 @@
+using Microsoft.EntityFrameworkCore;
+using VeterinerKlinigi.Data;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
+
+// SQLite veritabanı bağlamı. Uygulama derlenip çalışmadan önce kaydedilmeli.
+builder.Services.AddDbContext<UygulamaDbContext>(options =>
+    options.UseSqlite(builder.Configuration.GetConnectionString("VarsayilanBaglanti")));
 
 var app = builder.Build();
 
