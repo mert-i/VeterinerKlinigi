@@ -4,8 +4,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace VeterinerKlinigi.Models;
 
-// Hayvan sahibine ait hasta kaydı.
-// Bir hayvanın birden çok aşı kaydı ve randevusu olabilir (1-N).
+//hayvan sahibine ait hasta kaydı
+//bir hayvanın birden çok aşı kaydı ve randevusu olabilir
 public class EvcilHayvan
 {
     public int Id { get; set; }
@@ -45,9 +45,9 @@ public class EvcilHayvan
     [ForeignKey(nameof(HayvanSahibiId))]
     public HayvanSahibi HayvanSahibi { get; set; } = null!;
 
-    // Hayvana uygulanan aşılar.
+    //hayvana uygulanan aşılar
     public ICollection<AsiKaydi> AsiKayitlari { get; set; } = [];
 
-    // Hayvanın randevuları.
+    //hayvanın randevuları
     public ICollection<Randevu> Randevular { get; set; } = [];
 }

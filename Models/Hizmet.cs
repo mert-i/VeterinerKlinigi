@@ -4,9 +4,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace VeterinerKlinigi.Models;
 
-// Kliniğin sunduğu hizmet (muayene, aşı, kısırlaştırma vb.).
-// Bir hizmet bir kliniğe aittir, birden çok veteriner tarafından verilebilir (N-N)
-// ve birden çok randevuda kullanılabilir (1-N).
+//kliniğin sunduğu hizmet (muayene, aşı, kısırlaştırma vb.).
+//bir hizmet bir kliniğe aittir, birden çok veteriner tarafından verilebilir
+//ve birden çok randevuda kullanılabilir
 public class Hizmet
 {
     public int Id { get; set; }
@@ -37,9 +37,9 @@ public class Hizmet
     [ForeignKey(nameof(KlinikId))]
     public Klinik Klinik { get; set; } = null!;
 
-    // Bu hizmeti verebilen veterinerler (çoka çok).
+    //bu hizmeti verebilen veterinerler
     public ICollection<Veteriner> Veterinerler { get; set; } = [];
 
-    // Bu hizmet için alınan randevular.
+    //bu hizmet için alınan randevular
     public ICollection<Randevu> Randevular { get; set; } = [];
 }

@@ -3,8 +3,8 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace VeterinerKlinigi.Models;
 
-// Tamamlanan randevuya ait tanı ve tedavi notu.
-// Her not yalnızca bir randevuya bağlıdır (1-1); RandevuId benzersiz yabancı anahtardır.
+//tamamlanan randevuya ait tanı ve tedavi notu
+//her not yalnızca bir randevuya bağlıdır; randevuId benzersiz yabancı anahtardır.
 public class MuayeneNotu
 {
     public int Id { get; set; }

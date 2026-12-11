@@ -4,8 +4,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace VeterinerKlinigi.Models;
 
-// Evcil hayvan, veteriner, hizmet ve klinik ile bağlı randevu kaydı.
-// Muayene notu ile bire bir ilişkilidir; not henüz yazılmamış olabilir.
+//evcil hayvan, veteriner, hizmet ve klinik ile bağlı randevu kaydı
+//muayene notu ile bire bir ilişkilidir; not henüz yazılmamış olabilir.
 public class Randevu
 {
     public int Id { get; set; }
@@ -55,6 +55,6 @@ public class Randevu
     [ForeignKey(nameof(KlinikId))]
     public Klinik Klinik { get; set; } = null!;
 
-    // Randevuya ait tek muayene notu (1-1). Not yoksa null kalır.
+    //randevuya ait tek muayene notu, not yoksa null kalır
     public MuayeneNotu? MuayeneNotu { get; set; }
 }

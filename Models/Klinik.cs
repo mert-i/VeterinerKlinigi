@@ -2,8 +2,8 @@ using System.ComponentModel.DataAnnotations;
 
 namespace VeterinerKlinigi.Models;
 
-// Kliniğin kimlik ve çalışma bilgileri.
-// Bir kliniğin birden çok hizmeti, veterineri ve randevusu olabilir (1-N).
+//kliniğin kimlik ve çalışma bilgileri.
+//bir kliniğin birden çok hizmeti, veterineri ve randevusu olabilir
 public class Klinik
 {
     public int Id { get; set; }
@@ -32,12 +32,12 @@ public class Klinik
     [DataType(DataType.Time)]
     public TimeSpan KapanisSaati { get; set; }
 
-    // Bu kliniğe ait hizmetler.
+    //bu kliniğe ait hizmetler
     public ICollection<Hizmet> Hizmetler { get; set; } = [];
 
-    // Bu klinikte görev yapan veterinerler.
+    //bu klinikte görev yapan veterinerler
     public ICollection<Veteriner> Veterinerler { get; set; } = [];
 
-    // Bu klinikte oluşturulan randevular.
+    //bu klinikte oluşturulan randevular
     public ICollection<Randevu> Randevular { get; set; } = [];
 }

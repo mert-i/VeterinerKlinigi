@@ -3,8 +3,8 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace VeterinerKlinigi.Models;
 
-// Veterinerin belirli bir gündeki çalışma aralığı.
-// Her kayıt tek bir veterinere aittir (N-1).
+//veterinerin belirli bir gündeki çalışma aralığı.
+//her kayıt tek bir veterinere aittir
 public class VeterinerMusaitlik
 {
     public int Id { get; set; }

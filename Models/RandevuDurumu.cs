@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace VeterinerKlinigi.Models;
 
-// Randevunun yaşam döngüsündeki durumu.
+//randevunun yaşam döngüsündeki durumu
 public enum RandevuDurumu
 {
     [Display(Name = "Bekliyor")]

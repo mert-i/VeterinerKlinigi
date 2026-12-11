@@ -3,8 +3,8 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace VeterinerKlinigi.Models;
 
-// Evcil hayvana uygulanan aşı kaydı.
-// Her kayıt tek bir evcil hayvana aittir (N-1).
+//evcil hayvana uygulanan aşı kaydı
+//her kayıt tek bir evcil hayvana aittir
 public class AsiKaydi
 {
     public int Id { get; set; }

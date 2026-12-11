@@ -2,9 +2,9 @@ using System.ComponentModel.DataAnnotations;
 
 namespace VeterinerKlinigi.Models;
 
-// Evcil hayvanın sahibi olan kişi.
-// IdentityUserId ileride ASP.NET Core Identity kullanıcısı ile eşleştirilir.
-// Bir sahibin birden çok evcil hayvanı olabilir (1-N).
+//evcil hayvanın sahibi olan kişi.
+//identityuserid ileride aspnet core identity kullanıcısı ile eşleştirilir.
+//bir sahibin birden çok evcil hayvanı olabilir
 public class HayvanSahibi
 {
     public int Id { get; set; }
@@ -31,11 +31,11 @@ public class HayvanSahibi
     [Display(Name = "Adres")]
     public string Adres { get; set; } = string.Empty;
 
-    // ASP.NET Core Identity kullanıcı anahtarı; henüz zorunlu değil.
+    //aspnet core identity kullanıcı anahtarı, henüz zorunlu değil
     [StringLength(450, ErrorMessage = "Kullanıcı kimliği en fazla 450 karakter olabilir.")]
     [Display(Name = "Kullanıcı Kimliği")]
     public string? IdentityUserId { get; set; }
 
-    // Sahibe ait evcil hayvanlar.
+    //sahibe ait evcil hayvanlar
     public ICollection<EvcilHayvan> EvcilHayvanlar { get; set; } = [];
 }
