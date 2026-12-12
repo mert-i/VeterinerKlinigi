@@ -1,0 +1,24 @@
+@model VeterinerEkleViewModel
+@{ ViewData["Title"] = "Yeni Veteriner"; }
+
+<h1 class="h3 mb-3">Yeni Veteriner</h1>
+<div class="card shadow-sm"><div class="card-body">
+<form asp-action="Ekle" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+    <div class="row">
+        <div class="col-md-6 mb-3"><label asp-for="AdSoyad" class="form-label"></label><input asp-for="AdSoyad" class="form-control" /><span asp-validation-for="AdSoyad" class="text-danger"></span></div>
+        <div class="col-md-6 mb-3"><label asp-for="UzmanlikAlani" class="form-label"></label><input asp-for="UzmanlikAlani" class="form-control" /><span asp-validation-for="UzmanlikAlani" class="text-danger"></span></div>
+        <div class="col-md-6 mb-3"><label asp-for="Telefon" class="form-label"></label><input asp-for="Telefon" class="form-control" /><span asp-validation-for="Telefon" class="text-danger"></span></div>
+        <div class="col-md-6 mb-3"><label asp-for="Eposta" class="form-label"></label><input asp-for="Eposta" class="form-control" /><span asp-validation-for="Eposta" class="text-danger"></span></div>
+        <div class="col-md-6 mb-3"><label asp-for="Sifre" class="form-label"></label><input asp-for="Sifre" class="form-control" /><span asp-validation-for="Sifre" class="text-danger"></span></div>
+        <div class="col-md-6 mb-3"><label asp-for="KlinikId" class="form-label"></label><select asp-for="KlinikId" asp-items="ViewBag.KlinikId" class="form-select"><option value="">Klinik seçiniz</option></select><span asp-validation-for="KlinikId" class="text-danger"></span></div>
+    </div>
+    <fieldset class="mb-3"><legend class="fs-6">Verebildiği Hizmetler</legend>
+    @foreach (var secenek in (MultiSelectList)ViewBag.Hizmetler)
+    {
+        <div class="form-check"><input class="form-check-input" type="checkbox" name="HizmetIdleri" value="@secenek.Value" id="hizmet-@secenek.Value" @(secenek.Selected ? "checked" : "") /><label class="form-check-label" for="hizmet-@secenek.Value">@secenek.Text</label></div>
+    }
+    </fieldset>
+    <button type="submit" class="btn btn-primary">Kaydet</button><a asp-action="Index" class="btn btn-secondary">İptal</a>
+</form></div></div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /><script src="~/js/dogrulama-tr.js" asp-append-version="true"></script> }

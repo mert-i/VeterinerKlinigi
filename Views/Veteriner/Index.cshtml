@@ -1,0 +1,34 @@
+@model IEnumerable<VeterinerKlinigi.Models.Veteriner>
+@{
+    ViewData["Title"] = "Veterinerler";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Veterinerler</h1>
+    <a asp-action="Ekle" class="btn btn-primary">Yeni Veteriner</a>
+</div>
+
+<div class="table-responsive">
+    <table class="table table-striped table-hover align-middle">
+        <thead class="table-dark">
+            <tr><th>Ad Soyad</th><th>Uzmanlık</th><th>Klinik</th><th>Hizmetler</th><th>E-posta</th><th class="text-end">İşlemler</th></tr>
+        </thead>
+        <tbody>
+        @foreach (var veteriner in Model)
+        {
+            <tr>
+                <td>@veteriner.AdSoyad</td>
+                <td>@veteriner.UzmanlikAlani</td>
+                <td>@veteriner.Klinik.Ad</td>
+                <td>@string.Join(", ", veteriner.Hizmetler.Select(h => h.Ad))</td>
+                <td>@veteriner.Eposta</td>
+                <td class="text-end">
+                    <a asp-controller="VeterinerMusaitlik" asp-action="Index" asp-route-veterinerId="@veteriner.Id" class="btn btn-sm btn-outline-secondary">Müsaitlik</a>
+                    <a asp-action="Duzenle" asp-route-id="@veteriner.Id" class="btn btn-sm btn-outline-primary">Düzenle</a>
+                    <a asp-action="Sil" asp-route-id="@veteriner.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

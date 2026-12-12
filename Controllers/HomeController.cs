@@ -1,9 +1,11 @@
+using Microsoft.AspNetCore.Authorization;
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using VeterinerKlinigi.Models;
 
 namespace VeterinerKlinigi.Controllers;
 
+[Authorize(Roles = "Admin")]
 public class HomeController : Controller
 {
     public IActionResult Index()

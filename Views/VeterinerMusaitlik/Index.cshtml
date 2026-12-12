@@ -1,0 +1,14 @@
+@model IEnumerable<VeterinerKlinigi.Models.VeterinerMusaitlik>
+@{
+    ViewData["Title"] = "Veteriner Müsaitlikleri";
+    string GunAdi(DayOfWeek gun) => gun switch { DayOfWeek.Monday => "Pazartesi", DayOfWeek.Tuesday => "Salı", DayOfWeek.Wednesday => "Çarşamba", DayOfWeek.Thursday => "Perşembe", DayOfWeek.Friday => "Cuma", DayOfWeek.Saturday => "Cumartesi", _ => "Pazar" };
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h3 mb-0">Müsaitlik Kayıtları</h1><a asp-action="Ekle" asp-route-veterinerId="@ViewBag.VeterinerId" class="btn btn-primary">Yeni Müsaitlik</a></div>
+<form method="get" class="row g-2 mb-3"><div class="col-md-6"><select name="veterinerId" asp-items="ViewBag.Veterinerler" class="form-select"></select></div><div class="col-md-2"><button class="btn btn-secondary">Listele</button></div></form>
+<div class="table-responsive"><table class="table table-striped table-hover"><thead class="table-dark"><tr><th>Veteriner</th><th>Gün</th><th>Başlangıç</th><th>Bitiş</th><th class="text-end">İşlemler</th></tr></thead><tbody>
+@foreach (var kayit in Model)
+{
+<tr><td>@kayit.Veteriner.AdSoyad</td><td>@GunAdi(kayit.Gun)</td><td>@kayit.BaslangicSaati.ToString(@"hh\:mm")</td><td>@kayit.BitisSaati.ToString(@"hh\:mm")</td><td class="text-end"><a asp-action="Duzenle" asp-route-id="@kayit.Id" class="btn btn-sm btn-outline-primary">Düzenle</a> <a asp-action="Sil" asp-route-id="@kayit.Id" class="btn btn-sm btn-outline-danger">Sil</a></td></tr>
+}
+</tbody></table></div>

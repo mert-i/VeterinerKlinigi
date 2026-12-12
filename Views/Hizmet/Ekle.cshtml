@@ -1,0 +1,50 @@
+@model HizmetViewModel
+@{
+    ViewData["Title"] = "Yeni Hizmet";
+}
+
+<h1 class="h3 mb-3">Yeni Hizmet</h1>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <form asp-action="Ekle" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            <div class="mb-3">
+                <label asp-for="Ad" class="form-label"></label>
+                <input asp-for="Ad" class="form-control" />
+                <span asp-validation-for="Ad" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Aciklama" class="form-label"></label>
+                <textarea asp-for="Aciklama" class="form-control" rows="3"></textarea>
+                <span asp-validation-for="Aciklama" class="text-danger"></span>
+            </div>
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label asp-for="SureDakika" class="form-label"></label>
+                    <input asp-for="SureDakika" type="number" min="1" max="480" class="form-control" />
+                    <span asp-validation-for="SureDakika" class="text-danger"></span>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label asp-for="Ucret" class="form-label"></label>
+                    <input asp-for="Ucret" class="form-control" placeholder="120,50" />
+                    <span asp-validation-for="Ucret" class="text-danger"></span>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label asp-for="KlinikId" class="form-label"></label>
+                    <select asp-for="KlinikId" asp-items="ViewBag.KlinikId" class="form-select">
+                        <option value="">Klinik seçiniz</option>
+                    </select>
+                    <span asp-validation-for="KlinikId" class="text-danger"></span>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+            <a asp-action="Index" class="btn btn-secondary">İptal</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/dogrulama-tr.js" asp-append-version="true"></script>
+}

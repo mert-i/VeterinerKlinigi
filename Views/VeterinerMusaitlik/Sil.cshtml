@@ -1,0 +1,6 @@
+@model VeterinerKlinigi.Models.VeterinerMusaitlik
+@{ ViewData["Title"] = "Müsaitliği Sil"; }
+<h1 class="h3 mb-3">Müsaitliği Sil</h1>
+<div class="card border-danger shadow-sm"><div class="card-body"><p class="lead">Bu müsaitlik kaydını silmek istediğinize emin misiniz?</p>
+<dl class="row"><dt class="col-sm-3">Veteriner</dt><dd class="col-sm-9">@Model.Veteriner.AdSoyad</dd><dt class="col-sm-3">Saat</dt><dd class="col-sm-9">@Model.BaslangicSaati.ToString(@"hh\:mm") - @Model.BitisSaati.ToString(@"hh\:mm")</dd></dl>
+<form asp-action="Sil" asp-route-id="@Model.Id" method="post"><button type="submit" class="btn btn-danger">Evet, Sil</button><a asp-action="Index" asp-route-veterinerId="@Model.VeterinerId" class="btn btn-secondary">Vazgeç</a></form></div></div>
