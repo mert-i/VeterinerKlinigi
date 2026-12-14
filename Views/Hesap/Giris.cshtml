@@ -1,0 +1,49 @@
+@model GirisViewModel
+@{
+    ViewData["Title"] = "Giriş Yap";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white">
+                <h1 class="h4 mb-0">Giriş Yap</h1>
+            </div>
+            <div class="card-body">
+                <form asp-action="Giris" method="post">
+                    <input type="hidden" asp-for="ReturnUrl" />
+                    <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Eposta" class="form-label"></label>
+                        <input asp-for="Eposta" class="form-control" autocomplete="username" />
+                        <span asp-validation-for="Eposta" class="text-danger"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="Sifre" class="form-label"></label>
+                        <input asp-for="Sifre" class="form-control" autocomplete="current-password" />
+                        <span asp-validation-for="Sifre" class="text-danger"></span>
+                    </div>
+
+                    <div class="form-check mb-3">
+                        <input asp-for="BeniHatirla" class="form-check-input" />
+                        <label asp-for="BeniHatirla" class="form-check-label"></label>
+                    </div>
+
+                    <div class="d-grid gap-2">
+                        <button type="submit" class="btn btn-primary">Giriş Yap</button>
+                    </div>
+                </form>
+            </div>
+            <div class="card-footer text-center bg-light">
+                <span class="text-muted">Hesabınız yok mu?</span>
+                <a asp-action="Kayit" asp-route-returnUrl="@Model.ReturnUrl">Kayıt Ol</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

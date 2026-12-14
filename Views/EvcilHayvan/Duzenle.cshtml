@@ -1,0 +1,62 @@
+@model EvcilHayvanFormViewModel
+@{
+    ViewData["Title"] = "Evcil Hayvan Düzenle";
+}
+
+<h1 class="h3 mb-3">Evcil Hayvanı Düzenle</h1>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <form asp-action="Duzenle" asp-route-id="@Model.Id" method="post" enctype="multipart/form-data">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label asp-for="Ad" class="form-label"></label>
+                    <input asp-for="Ad" class="form-control" />
+                    <span asp-validation-for="Ad" class="text-danger"></span>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label asp-for="Tur" class="form-label"></label>
+                    <input asp-for="Tur" class="form-control" />
+                    <span asp-validation-for="Tur" class="text-danger"></span>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label asp-for="Irk" class="form-label"></label>
+                    <input asp-for="Irk" class="form-control" />
+                    <span asp-validation-for="Irk" class="text-danger"></span>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label asp-for="DogumTarihi" class="form-label"></label>
+                    <input asp-for="DogumTarihi" type="date" max="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control" />
+                    <span asp-validation-for="DogumTarihi" class="text-danger"></span>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label asp-for="Kilo" class="form-label"></label>
+                    <input asp-for="Kilo" class="form-control" placeholder="12,5" />
+                    <span asp-validation-for="Kilo" class="text-danger"></span>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label asp-for="FotografDosyasi" class="form-label"></label>
+                    <input asp-for="FotografDosyasi" type="file" accept=".jpg,.jpeg,.png" class="form-control" />
+                    <span asp-validation-for="FotografDosyasi" class="text-danger"></span>
+                    @if (!string.IsNullOrWhiteSpace(Model.MevcutFotografYolu))
+                    {
+                        <div class="mt-2">
+                            <span class="small text-muted d-block mb-1">Mevcut fotoğraf:</span>
+                            <img src="@Model.MevcutFotografYolu" alt="@Model.Ad" class="rounded border" style="max-height: 90px; object-fit: cover;" />
+                        </div>
+                    }
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+            <a asp-action="Index" class="btn btn-secondary">İptal</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/dogrulama-tr.js" asp-append-version="true"></script>
+}

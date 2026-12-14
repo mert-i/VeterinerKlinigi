@@ -26,7 +26,7 @@
     };
 
     $.validator.methods.range = function (deger, element, param) {
-        var normalizeEdilmis = sayiyaCevir(deger);
-        return this.optional(element) || (normalizeEdilmis >= param[0] && normalizeEdilmis <= param[1]);
+        var sayi = Number(sayiyaCevir(deger));
+        return this.optional(element) || (!Number.isNaN(sayi) && sayi >= Number(param[0]) && sayi <= Number(param[1]));
     };
 })(jQuery);

@@ -1,0 +1,41 @@
+@model RandevuOnayViewModel
+@{
+    ViewData["Title"] = "Randevu İptali";
+}
+
+<h1 class="h3 mb-3">Randevu İptali</h1>
+
+<div class="card border-danger shadow-sm">
+    <div class="card-body">
+        <p class="lead">Bu randevuyu iptal etmek istediğinize emin misiniz?</p>
+
+        @if (Model.Durum != RandevuDurumu.Bekliyor)
+        {
+            <div class="alert alert-warning">
+                Yalnızca <strong>Bekliyor</strong> durumundaki randevular iptal edilebilir.
+            </div>
+        }
+
+        <dl class="row">
+            <dt class="col-sm-3">Tarih / Saat</dt>
+            <dd class="col-sm-9">@Model.RandevuTarihi.ToString("dd.MM.yyyy HH:mm")</dd>
+            <dt class="col-sm-3">Evcil Hayvan</dt>
+            <dd class="col-sm-9">@Model.EvcilHayvanAd</dd>
+            <dt class="col-sm-3">Hizmet</dt>
+            <dd class="col-sm-9">@Model.HizmetAd (@Model.SureDakika dk - @Model.Ucret.ToString("C2"))</dd>
+            <dt class="col-sm-3">Veteriner</dt>
+            <dd class="col-sm-9">@Model.VeterinerAdSoyad</dd>
+            <dt class="col-sm-3">Klinik</dt>
+            <dd class="col-sm-9">@Model.KlinikAd</dd>
+            <dt class="col-sm-3">Durum</dt>
+            <dd class="col-sm-9">
+                <partial name="_RandevuDurumRozeti" model="Model.Durum" />
+            </dd>
+        </dl>
+
+        <form asp-action="Iptal" asp-route-id="@Model.Id" method="post">
+            <button type="submit" class="btn btn-danger" disabled="@(Model.Durum != RandevuDurumu.Bekliyor)">Evet, İptal Et</button>
+            <a asp-action="Index" class="btn btn-secondary">Vazgeç</a>
+        </form>
+    </div>
+</div>

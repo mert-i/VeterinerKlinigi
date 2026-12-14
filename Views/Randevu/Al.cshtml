@@ -1,0 +1,164 @@
+@model RandevuAlViewModel
+@{
+    ViewData["Title"] = "Randevu Al";
+    var uygunSaatler = ViewBag.UygunSaatler as IEnumerable<UygunSaatDilimiViewModel> ?? [];
+}
+
+<h1 class="h3 mb-3">Randevu Al</h1>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <form asp-action="Al" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="EvcilHayvanId" class="form-label">1. Evcil Hayvan</label>
+                    <select asp-for="EvcilHayvanId" asp-items="ViewBag.EvcilHayvanlar" class="form-select">
+                        <option value="">Evcil hayvan seçiniz</option>
+                    </select>
+                    <span asp-validation-for="EvcilHayvanId" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label asp-for="HizmetId" class="form-label">2. Hizmet</label>
+                    <select asp-for="HizmetId" asp-items="ViewBag.Hizmetler" class="form-select" id="HizmetId">
+                        <option value="">Hizmet seçiniz</option>
+                    </select>
+                    <span asp-validation-for="HizmetId" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label asp-for="VeterinerId" class="form-label">3. Veteriner</label>
+                    <select asp-for="VeterinerId" asp-items="ViewBag.Veterinerler" class="form-select" id="VeterinerId">
+                        <option value="">Önce hizmet seçiniz</option>
+                    </select>
+                    <span asp-validation-for="VeterinerId" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label asp-for="Tarih" class="form-label">4. Tarih</label>
+                    <input asp-for="Tarih" type="date" min="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control" id="Tarih" />
+                    <span asp-validation-for="Tarih" class="text-danger"></span>
+                </div>
+
+                <div class="col-md-4 mb-3">
+                    <label asp-for="SecilenSaat" class="form-label">5. Uygun Saat Dilimi</label>
+                    <select asp-for="SecilenSaat" class="form-select" id="SecilenSaat">
+                        <option value="">Saat seçiniz</option>
+                        @foreach (var dilim in uygunSaatler)
+                        {
+                            <option value="@dilim.Deger" selected="@(Model.SecilenSaat == dilim.Baslangic)">@dilim.Etiket</option>
+                        }
+                    </select>
+                    <span asp-validation-for="SecilenSaat" class="text-danger"></span>
+                    <div id="saatBilgiMesaji" class="form-text text-muted"></div>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Randevuyu Oluştur</button>
+            <a asp-action="Index" class="btn btn-secondary">İptal</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const hizmetSelect = document.getElementById("HizmetId");
+            const veterinerSelect = document.getElementById("VeterinerId");
+            const tarihInput = document.getElementById("Tarih");
+            const saatSelect = document.getElementById("SecilenSaat");
+            const saatBilgi = document.getElementById("saatBilgiMesaji");
+
+            const veterinerUrl = "@Url.Action("HizmetVeterinerleri", "Randevu")";
+            const saatUrl = "@Url.Action("UygunSaatler", "Randevu")";
+
+            function saatleriTemizle(mesaj) {
+                saatSelect.innerHTML = '<option value="">Saat seçiniz</option>';
+                saatBilgi.textContent = mesaj || "";
+            }
+
+            async function veterinerleriYukle() {
+                const hizmetId = hizmetSelect.value;
+                veterinerSelect.innerHTML = '<option value="">Veteriner seçiniz</option>';
+                saatleriTemizle("");
+
+                if (!hizmetId) {
+                    veterinerSelect.innerHTML = '<option value="">Önce hizmet seçiniz</option>';
+                    return;
+                }
+
+                try {
+                    const yanit = await fetch(`${veterinerUrl}?hizmetId=${encodeURIComponent(hizmetId)}`);
+                    if (!yanit.ok) {
+                        return;
+                    }
+
+                    const veterinerler = await yanit.json();
+                    if (veterinerler.length === 0) {
+                        veterinerSelect.innerHTML = '<option value="">Bu hizmeti veren veteriner yok</option>';
+                        return;
+                    }
+
+                    for (const vet of veterinerler) {
+                        const secenek = document.createElement("option");
+                        secenek.value = vet.id;
+                        secenek.textContent = `${vet.adSoyad} (${vet.uzmanlikAlani})`;
+                        veterinerSelect.appendChild(secenek);
+                    }
+                } catch {
+                    saatleriTemizle("Veterinerler yüklenirken bir hata oluştu.");
+                }
+            }
+
+            async function uygunSaatleriYukle() {
+                const hizmetId = hizmetSelect.value;
+                const veterinerId = veterinerSelect.value;
+                const tarih = tarihInput.value;
+
+                if (!hizmetId || !veterinerId || !tarih) {
+                    saatleriTemizle("Uygun saatler için hizmet, veteriner ve tarih seçiniz.");
+                    return;
+                }
+
+                saatleriTemizle("Uygun saatler yükleniyor...");
+
+                try {
+                    const sorgu = `veterinerId=${encodeURIComponent(veterinerId)}&tarih=${encodeURIComponent(tarih)}&hizmetId=${encodeURIComponent(hizmetId)}`;
+                    const yanit = await fetch(`${saatUrl}?${sorgu}`);
+                    if (!yanit.ok) {
+                        saatleriTemizle("Saat dilimleri alınamadı.");
+                        return;
+                    }
+
+                    const dilimler = await yanit.json();
+                    saatSelect.innerHTML = '<option value="">Saat seçiniz</option>';
+
+                    if (dilimler.length === 0) {
+                        saatBilgi.textContent = "Seçilen gün için uygun saat dilimi bulunamadı.";
+                        return;
+                    }
+
+                    for (const dilim of dilimler) {
+                        const secenek = document.createElement("option");
+                        secenek.value = dilim.deger;
+                        secenek.textContent = dilim.etiket;
+                        saatSelect.appendChild(secenek);
+                    }
+
+                    saatBilgi.textContent = `${dilimler.length} uygun saat dilimi bulundu.`;
+                } catch {
+                    saatleriTemizle("Saat dilimleri alınırken bir hata oluştu.");
+                }
+            }
+
+            hizmetSelect.addEventListener("change", veterinerleriYukle);
+            veterinerSelect.addEventListener("change", uygunSaatleriYukle);
+            tarihInput.addEventListener("change", uygunSaatleriYukle);
+        })();
+    </script>
+}

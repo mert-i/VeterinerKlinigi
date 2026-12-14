@@ -1,0 +1,55 @@
+@model EvcilHayvanFormViewModel
+@{
+    ViewData["Title"] = "Yeni Evcil Hayvan";
+}
+
+<h1 class="h3 mb-3">Yeni Evcil Hayvan</h1>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <form asp-action="Ekle" method="post" enctype="multipart/form-data">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label asp-for="Ad" class="form-label"></label>
+                    <input asp-for="Ad" class="form-control" />
+                    <span asp-validation-for="Ad" class="text-danger"></span>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label asp-for="Tur" class="form-label"></label>
+                    <input asp-for="Tur" class="form-control" placeholder="Örn: Kedi, Köpek" />
+                    <span asp-validation-for="Tur" class="text-danger"></span>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label asp-for="Irk" class="form-label"></label>
+                    <input asp-for="Irk" class="form-control" placeholder="Örn: Tekir, Golden Retriever" />
+                    <span asp-validation-for="Irk" class="text-danger"></span>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label asp-for="DogumTarihi" class="form-label"></label>
+                    <input asp-for="DogumTarihi" type="date" max="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control" />
+                    <span asp-validation-for="DogumTarihi" class="text-danger"></span>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label asp-for="Kilo" class="form-label"></label>
+                    <input asp-for="Kilo" class="form-control" placeholder="12,5" />
+                    <span asp-validation-for="Kilo" class="text-danger"></span>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label asp-for="FotografDosyasi" class="form-label"></label>
+                    <input asp-for="FotografDosyasi" type="file" accept=".jpg,.jpeg,.png" class="form-control" />
+                    <span asp-validation-for="FotografDosyasi" class="text-danger"></span>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+            <a asp-action="Index" class="btn btn-secondary">İptal</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/dogrulama-tr.js" asp-append-version="true"></script>
+}

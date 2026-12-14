@@ -1,16 +1,39 @@
-using Microsoft.AspNetCore.Authorization;
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using VeterinerKlinigi.Data;
 using VeterinerKlinigi.Models;
+using VeterinerKlinigi.ViewModels;
 
 namespace VeterinerKlinigi.Controllers;
 
-[Authorize(Roles = "Admin")]
-public class HomeController : Controller
+// Ziyaretçilere ve giriş yapmış kullanıcılara açık ana sayfa denetleyicisi.
+public class HomeController(UygulamaDbContext dbContext) : Controller
 {
-    public IActionResult Index()
+    [HttpGet]
+    public async Task<IActionResult> Index()
     {
-        return View();
+        var klinik = await dbContext.Klinikler
+            .AsNoTracking()
+            .OrderBy(k => k.Id)
+            .FirstOrDefaultAsync();
+
+        var hizmetler = await dbContext.Hizmetler
+            .AsNoTracking()
+            .OrderBy(h => h.Ad)
+            .ToListAsync();
+
+        var model = new AnaSayfaViewModel
+        {
+            KlinikAd = klinik?.Ad ?? "Veteriner Kliniği",
+            Adres = klinik?.Adres,
+            Telefon = klinik?.Telefon,
+            AcilisSaati = klinik?.AcilisSaati,
+            KapanisSaati = klinik?.KapanisSaati,
+            Hizmetler = hizmetler
+        };
+
+        return View(model);
     }
 
     public IActionResult Privacy()

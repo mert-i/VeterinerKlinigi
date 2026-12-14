@@ -1,0 +1,28 @@
+@model AsiKaydiIndexViewModel
+@{
+    ViewData["Title"] = Model.SeciliEvcilHayvanAd is not null
+        ? $"{Model.SeciliEvcilHayvanAd} - Aşı Listesi"
+        : "Aşı Kayıtları";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">
+        @(Model.SeciliEvcilHayvanAd is not null ? $"{Model.SeciliEvcilHayvanAd} - Aşı Kayıtları" : "Aşı Kayıtları")
+    </h1>
+    <div class="d-flex gap-2">
+        @if (Model.SeciliEvcilHayvanId.HasValue)
+        {
+            <a asp-action="Ekle" asp-route-evcilHayvanId="@Model.SeciliEvcilHayvanId" class="btn btn-primary">Yeni Aşı Ekle</a>
+            @if (Model.HayvanSahibiMi)
+            {
+                <a asp-controller="EvcilHayvan" asp-action="Detay" asp-route-id="@Model.SeciliEvcilHayvanId" class="btn btn-secondary">Hayvan Detayı</a>
+            }
+        }
+        else
+        {
+            <a asp-action="Ekle" class="btn btn-primary">Yeni Aşı Ekle</a>
+        }
+    </div>
+</div>
+
+<partial name="_AsiTablosu" model="Model" />

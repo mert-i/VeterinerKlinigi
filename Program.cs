@@ -3,19 +3,44 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinigi.Data;
+using VeterinerKlinigi.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // MVC, Identity ve SQLite veritabanı hizmetleri kaydedilir.
 builder.Services.AddControllersWithViews();
-builder.Services.AddIdentity<IdentityUser, IdentityRole>()
+builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
+{
+    // Admin şifresi ("sau") ve kullanıcı kolaylığı için basitleştirilmiş şifre kuralları.
+    options.Password.RequiredLength = 3;
+    options.Password.RequireDigit = false;
+    options.Password.RequireLowercase = false;
+    options.Password.RequireUppercase = false;
+    options.Password.RequireNonAlphanumeric = false;
+    options.User.RequireUniqueEmail = true;
+})
     .AddEntityFrameworkStores<UygulamaDbContext>()
     .AddDefaultTokenProviders();
+
+// Yetkisiz veya girişsiz yönlendirmeler için özel MVC hesap yolları tanımlanır.
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/Hesap/Giris";
+    options.AccessDeniedPath = "/Hesap/ErisimEngellendi";
+});
 
 builder.Services.AddDbContext<UygulamaDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("VarsayilanBaglanti")));
 
+builder.Services.AddScoped<IRandevuServisi, RandevuServisi>();
+
 var app = builder.Build();
+
+// Uygulama açılırken varsayılan rolleri ve yönetici hesabını oluşturur.
+using (var scope = app.Services.CreateScope())
+{
+    await BaslangicVerisi.HazirlaAsync(scope.ServiceProvider);
+}
 
 // Türkçe kültür, tarih/saat ve ondalık ayraçlar için varsayılan olarak kullanılır.
 var turkceKultur = new CultureInfo("tr-TR");
