@@ -49,6 +49,14 @@ else
                                     <button type="submit" class="btn btn-sm btn-danger">Reddet</button>
                                 </form>
                             }
+                            else if (randevu.Durum == RandevuDurumu.Onaylandi)
+                            {
+                                <a asp-controller="MuayeneNotu" asp-action="Yaz" asp-route-id="@randevu.Id" class="btn btn-sm btn-primary">Muayene notu yaz</a>
+                            }
+                            else if (randevu.Durum == RandevuDurumu.Tamamlandi)
+                            {
+                                <a asp-controller="MuayeneNotu" asp-action="Duzenle" asp-route-id="@randevu.Id" class="btn btn-sm btn-outline-primary">Notu görüntüle/düzenle</a>
+                            }
                             else
                             {
                                 <span class="text-muted small">İşlem tamamlandı</span>

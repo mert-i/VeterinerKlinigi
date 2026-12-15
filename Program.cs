@@ -61,6 +61,7 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseRequestLocalization(localizationOptions);
+app.UseStatusCodePagesWithReExecute("/Home/DurumKodu", "?kod={0}");
 app.UseRouting();
 
 app.UseAuthentication();

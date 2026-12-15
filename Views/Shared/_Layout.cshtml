@@ -21,6 +21,9 @@
                         @if (User.Identity?.IsAuthenticated == true && User.IsInRole("Admin"))
                         {
                             <li class="nav-item">
+                                <a class="nav-link" asp-controller="Yonetim" asp-action="Index">Yönetim</a>
+                            </li>
+                            <li class="nav-item">
                                 <a class="nav-link" asp-controller="Klinik" asp-action="Index">Klinik</a>
                             </li>
                             <li class="nav-item">

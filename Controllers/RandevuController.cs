@@ -103,6 +103,31 @@ public class RandevuController(
         return Json(dilimler.Select(d => new { deger = d.Deger, etiket = d.Etiket }));
     }
 
+    // Hayvan sahibinin yalnızca kendi tamamlanmış randevusuna ait muayene notunu salt okunur gösterir.
+    [HttpGet]
+    public async Task<IActionResult> MuayeneNotu(int id)
+    {
+        var kullaniciId = userManager.GetUserId(User);
+        if (string.IsNullOrWhiteSpace(kullaniciId))
+        {
+            return NotFound();
+        }
+
+        var detay = await randevuServisi.SahipMuayeneNotuGetirAsync(id, kullaniciId);
+        if (detay is null)
+        {
+            return NotFound();
+        }
+
+        if (detay.Durum != RandevuDurumu.Tamamlandi)
+        {
+            TempData["HataMesaji"] = "Yalnızca tamamlanmış randevuların muayene notu görüntülenebilir.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        return View(detay);
+    }
+
     [HttpGet]
     public async Task<IActionResult> Iptal(int id)
     {

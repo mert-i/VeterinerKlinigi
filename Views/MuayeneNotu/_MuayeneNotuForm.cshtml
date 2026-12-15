@@ -1,0 +1,48 @@
+@model MuayeneNotuFormViewModel
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header">
+        <h2 class="h6 mb-0">Randevu Bilgileri</h2>
+    </div>
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Tarih / Saat</dt>
+            <dd class="col-sm-9">@Model.RandevuTarihi.ToString("dd.MM.yyyy HH:mm")</dd>
+
+            <dt class="col-sm-3">Evcil Hayvan</dt>
+            <dd class="col-sm-9">@Model.EvcilHayvanAd (@Model.EvcilHayvanTur)</dd>
+
+            <dt class="col-sm-3">Hayvan Sahibi</dt>
+            <dd class="col-sm-9">@Model.HayvanSahibiAdSoyad</dd>
+
+            <dt class="col-sm-3">Hizmet</dt>
+            <dd class="col-sm-9">@Model.HizmetAd</dd>
+
+            <dt class="col-sm-3">Durum</dt>
+            <dd class="col-sm-9">
+                <partial name="_RandevuDurumRozeti" model="Model.Durum" />
+            </dd>
+
+            @if (Model.OlusturulmaTarihi.HasValue)
+            {
+                <dt class="col-sm-3">Not Oluşturulma Tarihi</dt>
+                <dd class="col-sm-9">@Model.OlusturulmaTarihi.Value.ToString("dd.MM.yyyy HH:mm")</dd>
+            }
+        </dl>
+    </div>
+</div>
+
+<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+<input type="hidden" asp-for="RandevuId" />
+
+<div class="mb-3">
+    <label asp-for="Tani" class="form-label"></label>
+    <input asp-for="Tani" class="form-control" maxlength="200" />
+    <span asp-validation-for="Tani" class="text-danger"></span>
+</div>
+
+<div class="mb-3">
+    <label asp-for="TedaviVeAciklama" class="form-label"></label>
+    <textarea asp-for="TedaviVeAciklama" class="form-control" rows="5" maxlength="2000"></textarea>
+    <span asp-validation-for="TedaviVeAciklama" class="text-danger"></span>
+</div>

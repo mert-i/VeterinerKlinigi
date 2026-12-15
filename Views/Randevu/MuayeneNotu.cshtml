@@ -1,0 +1,69 @@
+@model MuayeneNotuDetayViewModel
+@{
+    ViewData["Title"] = "Muayene Notu";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Muayene Notu</h1>
+    <div class="d-flex gap-2">
+        <a asp-controller="EvcilHayvan" asp-action="Detay" asp-route-id="@Model.EvcilHayvanId" class="btn btn-outline-primary">Evcil Hayvan Detayı</a>
+        <a asp-action="Index" class="btn btn-secondary">Randevulara Dön</a>
+    </div>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-header">
+        <h2 class="h6 mb-0">Randevu Bilgileri</h2>
+    </div>
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Tarih / Saat</dt>
+            <dd class="col-sm-9">@Model.RandevuTarihi.ToString("dd.MM.yyyy HH:mm")</dd>
+
+            <dt class="col-sm-3">Evcil Hayvan</dt>
+            <dd class="col-sm-9">@Model.EvcilHayvanAd (@Model.EvcilHayvanTur)</dd>
+
+            <dt class="col-sm-3">Hizmet</dt>
+            <dd class="col-sm-9">@Model.HizmetAd</dd>
+
+            <dt class="col-sm-3">Veteriner</dt>
+            <dd class="col-sm-9">@Model.VeterinerAdSoyad</dd>
+
+            <dt class="col-sm-3">Klinik</dt>
+            <dd class="col-sm-9">@Model.KlinikAd</dd>
+
+            <dt class="col-sm-3">Durum</dt>
+            <dd class="col-sm-9">
+                <partial name="_RandevuDurumRozeti" model="Model.Durum" />
+            </dd>
+        </dl>
+    </div>
+</div>
+
+@if (!Model.NotMevcutMu)
+{
+    <div class="alert alert-info">Bu randevu için henüz muayene notu girilmemiştir.</div>
+}
+else
+{
+    <div class="card shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h2 class="h6 mb-0">Veteriner Değerlendirmesi</h2>
+            @if (Model.OlusturulmaTarihi.HasValue)
+            {
+                <span class="small text-muted">Oluşturulma: @Model.OlusturulmaTarihi.Value.ToString("dd.MM.yyyy HH:mm")</span>
+            }
+        </div>
+        <div class="card-body">
+            <div class="mb-3">
+                <h3 class="h6 text-muted mb-1">Tanı</h3>
+                <p class="mb-0 fw-semibold">@Model.Tani</p>
+            </div>
+            <hr />
+            <div>
+                <h3 class="h6 text-muted mb-1">Tedavi ve Açıklama</h3>
+                <p class="mb-0" style="white-space: pre-line;">@Model.TedaviVeAciklama</p>
+            </div>
+        </div>
+    </div>
+}

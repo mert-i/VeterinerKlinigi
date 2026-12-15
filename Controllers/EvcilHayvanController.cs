@@ -81,21 +81,7 @@ public class EvcilHayvanController(
                 DogumTarihi = e.DogumTarihi,
                 Kilo = e.Kilo,
                 FotografYolu = e.FotografYolu,
-                RandevuSayisi = e.Randevular.Count,
-                Asilar = e.AsiKayitlari
-                    .OrderByDescending(a => a.YapildigiTarih)
-                    .ThenByDescending(a => a.Id)
-                    .Select(a => new AsiKaydiListeOgesiViewModel
-                    {
-                        Id = a.Id,
-                        EvcilHayvanId = a.EvcilHayvanId,
-                        EvcilHayvanAd = e.Ad,
-                        AsiAdi = a.AsiAdi,
-                        YapildigiTarih = a.YapildigiTarih,
-                        SonrakiDozTarihi = a.SonrakiDozTarihi,
-                        Notlar = a.Notlar
-                    })
-                    .ToList()
+                RandevuSayisi = e.Randevular.Count
             })
             .FirstOrDefaultAsync();
 
@@ -103,6 +89,40 @@ public class EvcilHayvanController(
         {
             return NotFound();
         }
+
+        // SQLite'da iç içe sıralı alt koleksiyon projeksiyonu APPLY hatası üretebildiği için aşılar ve muayene geçmişi ayrı sorgulanır.
+        detay.Asilar = await dbContext.AsiKayitlari
+            .AsNoTracking()
+            .Where(a => a.EvcilHayvanId == id)
+            .OrderByDescending(a => a.YapildigiTarih)
+            .ThenByDescending(a => a.Id)
+            .Select(a => new AsiKaydiListeOgesiViewModel
+            {
+                Id = a.Id,
+                EvcilHayvanId = a.EvcilHayvanId,
+                EvcilHayvanAd = detay.Ad,
+                AsiAdi = a.AsiAdi,
+                YapildigiTarih = a.YapildigiTarih,
+                SonrakiDozTarihi = a.SonrakiDozTarihi,
+                Notlar = a.Notlar
+            })
+            .ToListAsync();
+
+        detay.MuayeneGecmisi = await dbContext.Randevular
+            .AsNoTracking()
+            .Where(r => r.EvcilHayvanId == id && (r.Durum == RandevuDurumu.Tamamlandi || r.MuayeneNotu != null))
+            .OrderByDescending(r => r.RandevuTarihi)
+            .ThenByDescending(r => r.Id)
+            .Select(r => new MuayeneGecmisiOgesiViewModel
+            {
+                RandevuId = r.Id,
+                RandevuTarihi = r.RandevuTarihi,
+                HizmetAd = r.Hizmet.Ad,
+                VeterinerAdSoyad = r.Veteriner.AdSoyad,
+                Tani = r.MuayeneNotu != null ? r.MuayeneNotu.Tani : "-",
+                NotMevcutMu = r.MuayeneNotu != null
+            })
+            .ToListAsync();
 
         return View(detay);
     }

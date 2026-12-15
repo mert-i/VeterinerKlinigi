@@ -1,0 +1,21 @@
+@model MuayeneNotuFormViewModel
+@{
+    ViewData["Title"] = "Muayene Notunu Görüntüle / Düzenle";
+}
+
+<h1 class="h3 mb-3">Muayene Notunu Görüntüle / Düzenle</h1>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <form asp-action="Duzenle" asp-route-id="@Model.RandevuId" method="post">
+            <partial name="_MuayeneNotuForm" model="Model" />
+
+            <button type="submit" class="btn btn-primary">Güncelle</button>
+            <a asp-controller="VeterinerRandevu" asp-action="Index" class="btn btn-secondary">Geri Dön</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,6 +1,6 @@
 namespace VeterinerKlinigi.ViewModels;
 
-// Evcil hayvan detay sayfasında hayvan bilgilerini ve aşı tablosunu taşır.
+// Evcil hayvan detay sayfasında hayvan bilgilerini, aşı tablosunu ve muayene geçmişini taşır.
 public class EvcilHayvanDetayViewModel
 {
     public int Id { get; set; }
@@ -20,4 +20,6 @@ public class EvcilHayvanDetayViewModel
     public int RandevuSayisi { get; set; }
 
     public List<AsiKaydiListeOgesiViewModel> Asilar { get; set; } = [];
+
+    public List<MuayeneGecmisiOgesiViewModel> MuayeneGecmisi { get; set; } = [];
 }

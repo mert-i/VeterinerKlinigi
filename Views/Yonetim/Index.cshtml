@@ -1,0 +1,56 @@
+@model YonetimOzetViewModel
+@{
+    ViewData["Title"] = "Yönetim Paneli";
+}
+
+<h1 class="h3 mb-4">Yönetim Paneli</h1>
+
+<div class="row g-3">
+    <div class="col-sm-6 col-lg-3">
+        <div class="card border-primary shadow-sm h-100">
+            <div class="card-body d-flex flex-column justify-content-between">
+                <div>
+                    <h2 class="h6 text-muted text-uppercase mb-2">Toplam Randevu</h2>
+                    <p class="display-6 fw-bold text-primary mb-3">@Model.ToplamRandevuSayisi</p>
+                </div>
+                <a asp-controller="AdminRandevu" asp-action="Index" class="btn btn-sm btn-outline-primary">Tüm Randevular</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-lg-3">
+        <div class="card border-warning shadow-sm h-100">
+            <div class="card-body d-flex flex-column justify-content-between">
+                <div>
+                    <h2 class="h6 text-muted text-uppercase mb-2">Bekleyen Randevu</h2>
+                    <p class="display-6 fw-bold text-warning mb-3">@Model.BekleyenRandevuSayisi</p>
+                </div>
+                <a asp-controller="AdminRandevu" asp-action="Index" asp-route-Durum="@((int)RandevuDurumu.Bekliyor)" class="btn btn-sm btn-outline-warning text-dark">Bekleyenleri Gör</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-lg-3">
+        <div class="card border-success shadow-sm h-100">
+            <div class="card-body d-flex flex-column justify-content-between">
+                <div>
+                    <h2 class="h6 text-muted text-uppercase mb-2">Evcil Hayvan Sayısı</h2>
+                    <p class="display-6 fw-bold text-success mb-3">@Model.HayvanSayisi</p>
+                </div>
+                <span class="small text-muted">Kayıtlı evcil hayvanlar</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-6 col-lg-3">
+        <div class="card border-info shadow-sm h-100">
+            <div class="card-body d-flex flex-column justify-content-between">
+                <div>
+                    <h2 class="h6 text-muted text-uppercase mb-2">Veteriner Sayısı</h2>
+                    <p class="display-6 fw-bold text-info mb-3">@Model.VeterinerSayisi</p>
+                </div>
+                <a asp-controller="Veteriner" asp-action="Index" class="btn btn-sm btn-outline-info text-dark">Veterinerleri Yönet</a>
+            </div>
+        </div>
+    </div>
+</div>

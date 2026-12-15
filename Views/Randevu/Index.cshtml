@@ -48,6 +48,10 @@ else
                             {
                                 <a asp-action="Iptal" asp-route-id="@randevu.Id" class="btn btn-sm btn-outline-danger">İptal Et</a>
                             }
+                            else if (randevu.Durum == RandevuDurumu.Tamamlandi)
+                            {
+                                <a asp-action="MuayeneNotu" asp-route-id="@randevu.Id" class="btn btn-sm btn-outline-primary">Muayene Notu</a>
+                            }
                             else
                             {
                                 <span class="text-muted small">-</span>

@@ -29,6 +29,14 @@ public interface IRandevuServisi
     Task<RandevuOnayViewModel?> AdminRandevuOnayGetirAsync(int randevuId);
 
     Task<RandevuIslemSonucu> AdminRandevuSilAsync(int randevuId);
+
+    Task<MuayeneNotuFormViewModel?> VeterinerMuayeneNotuFormGetirAsync(int randevuId, string kullaniciId);
+
+    Task<RandevuIslemSonucu> VeterinerMuayeneNotuKaydetAsync(int randevuId, string kullaniciId, MuayeneNotuFormViewModel model);
+
+    Task<MuayeneNotuDetayViewModel?> SahipMuayeneNotuGetirAsync(int randevuId, string kullaniciId);
+
+    Task<YonetimOzetViewModel> AdminYonetimOzetiniGetirAsync();
 }
 
 // Servis işlemlerinin başarı, bulunamama ve Türkçe hata mesajı sonucunu taşır.

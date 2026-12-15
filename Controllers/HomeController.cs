@@ -46,4 +46,34 @@ public class HomeController(UygulamaDbContext dbContext) : Controller
     {
         return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
     }
+
+    // 404 ve 403 gibi HTTP durum kodları için Türkçe bilgilendirme sayfası gösterir.
+    [HttpGet]
+    [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+    public IActionResult DurumKodu(int? kod)
+    {
+        var model = kod switch
+        {
+            404 => new DurumKoduViewModel
+            {
+                Kod = 404,
+                Baslik = "Sayfa Bulunamadı (404)",
+                Aciklama = "Aradığınız sayfa veya kayıt bulunamadı. Adres değişmiş ya da kayıt silinmiş olabilir."
+            },
+            403 => new DurumKoduViewModel
+            {
+                Kod = 403,
+                Baslik = "Erişim Engellendi (403)",
+                Aciklama = "Bu sayfayı görüntülemek veya bu işlemi gerçekleştirmek için yetkiniz bulunmamaktadır."
+            },
+            _ => new DurumKoduViewModel
+            {
+                Kod = kod,
+                Baslik = kod.HasValue ? $"Bir Sorun Oluştu ({kod.Value})" : "Bir Sorun Oluştu",
+                Aciklama = "İsteğiniz işlenirken beklenmeyen bir durumla karşılaşıldı."
+            }
+        };
+
+        return View(model);
+    }
 }

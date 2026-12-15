@@ -369,6 +369,145 @@ public class RandevuServisi(UygulamaDbContext dbContext) : IRandevuServisi
         }
     }
 
+    public async Task<MuayeneNotuFormViewModel?> VeterinerMuayeneNotuFormGetirAsync(int randevuId, string kullaniciId)
+    {
+        return await dbContext.Randevular
+            .AsNoTracking()
+            .Where(r => r.Id == randevuId && r.Veteriner.IdentityUserId == kullaniciId)
+            .Select(r => new MuayeneNotuFormViewModel
+            {
+                RandevuId = r.Id,
+                RandevuTarihi = r.RandevuTarihi,
+                EvcilHayvanAd = r.EvcilHayvan.Ad,
+                EvcilHayvanTur = r.EvcilHayvan.Tur,
+                HayvanSahibiAdSoyad = r.EvcilHayvan.HayvanSahibi.AdSoyad,
+                HizmetAd = r.Hizmet.Ad,
+                Durum = r.Durum,
+                NotMevcutMu = r.MuayeneNotu != null,
+                Tani = r.MuayeneNotu != null ? r.MuayeneNotu.Tani : string.Empty,
+                TedaviVeAciklama = r.MuayeneNotu != null ? r.MuayeneNotu.TedaviVeAciklama : string.Empty,
+                OlusturulmaTarihi = r.MuayeneNotu != null ? r.MuayeneNotu.OlusturulmaTarihi : null
+            })
+            .FirstOrDefaultAsync();
+    }
+
+    // Veterinerin kendi Onaylandi veya Tamamlandi randevusu için tekil muayene notunu kaydeder/günceller.
+    public async Task<RandevuIslemSonucu> VeterinerMuayeneNotuKaydetAsync(
+        int randevuId,
+        string kullaniciId,
+        MuayeneNotuFormViewModel model)
+    {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync();
+
+        try
+        {
+            var randevu = await dbContext.Randevular
+                .Include(r => r.MuayeneNotu)
+                .FirstOrDefaultAsync(r => r.Id == randevuId && r.Veteriner.IdentityUserId == kullaniciId);
+
+            if (randevu is null)
+            {
+                await transaction.RollbackAsync();
+                return RandevuIslemSonucu.Bulunamadi();
+            }
+
+            if (randevu.Durum is not (RandevuDurumu.Onaylandi or RandevuDurumu.Tamamlandi))
+            {
+                await transaction.RollbackAsync();
+                return RandevuIslemSonucu.Hata(
+                    "Yalnızca 'Onaylandı' veya 'Tamamlandı' durumundaki randevular için muayene notu kaydedilebilir.");
+            }
+
+            var tani = model.Tani.Trim();
+            var tedaviVeAciklama = model.TedaviVeAciklama.Trim();
+
+            if (tani.Length < 3 || tani.Length > 200)
+            {
+                await transaction.RollbackAsync();
+                return RandevuIslemSonucu.Hata("Tanı en az 3, en fazla 200 karakter olmalıdır.");
+            }
+
+            if (string.IsNullOrWhiteSpace(tedaviVeAciklama) || tedaviVeAciklama.Length > 2000)
+            {
+                await transaction.RollbackAsync();
+                return RandevuIslemSonucu.Hata("Tedavi ve açıklama zorunludur ve en fazla 2000 karakter olabilir.");
+            }
+
+            if (randevu.MuayeneNotu is null)
+            {
+                // Randevu başına en fazla bir muayene notu oluşturulur ve tarih sunucuda atanır.
+                var yeniNot = new MuayeneNotu
+                {
+                    RandevuId = randevu.Id,
+                    Tani = tani,
+                    TedaviVeAciklama = tedaviVeAciklama,
+                    OlusturulmaTarihi = DateTime.Now
+                };
+
+                dbContext.MuayeneNotlari.Add(yeniNot);
+            }
+            else
+            {
+                // 1-1 ilişki gereği mevcut not güncellenir; ikinci bir not kaydı açılmaz.
+                randevu.MuayeneNotu.Tani = tani;
+                randevu.MuayeneNotu.TedaviVeAciklama = tedaviVeAciklama;
+            }
+
+            // Not kaydedildiğinde randevu durumu aynı transaction içinde Tamamlandi olarak güncellenir.
+            randevu.Durum = RandevuDurumu.Tamamlandi;
+
+            await dbContext.SaveChangesAsync();
+            await transaction.CommitAsync();
+
+            return RandevuIslemSonucu.Basari(randevu.Id);
+        }
+        catch (DbUpdateException)
+        {
+            await transaction.RollbackAsync();
+            return RandevuIslemSonucu.Hata("Muayene notu kaydedilirken veritabanı kısıtı nedeniyle işlem tamamlanamadı.");
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+            return RandevuIslemSonucu.Hata("Muayene notu kaydedilirken beklenmeyen bir hata oluştu.");
+        }
+    }
+
+    public async Task<MuayeneNotuDetayViewModel?> SahipMuayeneNotuGetirAsync(int randevuId, string kullaniciId)
+    {
+        return await dbContext.Randevular
+            .AsNoTracking()
+            .Where(r => r.Id == randevuId && r.EvcilHayvan.HayvanSahibi.IdentityUserId == kullaniciId)
+            .Select(r => new MuayeneNotuDetayViewModel
+            {
+                RandevuId = r.Id,
+                RandevuTarihi = r.RandevuTarihi,
+                Durum = r.Durum,
+                EvcilHayvanId = r.EvcilHayvanId,
+                EvcilHayvanAd = r.EvcilHayvan.Ad,
+                EvcilHayvanTur = r.EvcilHayvan.Tur,
+                VeterinerAdSoyad = r.Veteriner.AdSoyad,
+                HizmetAd = r.Hizmet.Ad,
+                KlinikAd = r.Klinik.Ad,
+                NotMevcutMu = r.MuayeneNotu != null,
+                Tani = r.MuayeneNotu != null ? r.MuayeneNotu.Tani : null,
+                TedaviVeAciklama = r.MuayeneNotu != null ? r.MuayeneNotu.TedaviVeAciklama : null,
+                OlusturulmaTarihi = r.MuayeneNotu != null ? r.MuayeneNotu.OlusturulmaTarihi : null
+            })
+            .FirstOrDefaultAsync();
+    }
+
+    public async Task<YonetimOzetViewModel> AdminYonetimOzetiniGetirAsync()
+    {
+        return new YonetimOzetViewModel
+        {
+            ToplamRandevuSayisi = await dbContext.Randevular.CountAsync(),
+            BekleyenRandevuSayisi = await dbContext.Randevular.CountAsync(r => r.Durum == RandevuDurumu.Bekliyor),
+            HayvanSayisi = await dbContext.EvcilHayvanlar.CountAsync(),
+            VeterinerSayisi = await dbContext.Veterinerler.CountAsync()
+        };
+    }
+
     // Veteriner müsaitliğini klinik saatleriyle kesiştirir, hizmet süresine böler ve aktif çakışmaları eler.
     private async Task<IReadOnlyList<UygunSaatDilimiViewModel>> UygunSaatDilimleriniHesaplaAsync(
         Veteriner veteriner,

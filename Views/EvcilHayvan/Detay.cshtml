@@ -67,3 +67,52 @@
         <partial name="_AsiTablosu" model="asiTabloModeli" />
     </div>
 </div>
+
+<div class="card shadow-sm mt-4">
+    <div class="card-header">
+        <h2 class="h5 mb-0">Muayene Geçmişi</h2>
+    </div>
+    <div class="card-body">
+        @if (Model.MuayeneGecmisi.Count == 0)
+        {
+            <div class="alert alert-info mb-0">Henüz muayene geçmişi bulunmamaktadır.</div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-striped table-hover align-middle mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Tarih</th>
+                            <th>Hizmet</th>
+                            <th>Veteriner</th>
+                            <th>Tanı</th>
+                            <th class="text-end">Detay</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var muayene in Model.MuayeneGecmisi)
+                        {
+                            <tr>
+                                <td class="text-nowrap fw-semibold">@muayene.RandevuTarihi.ToString("dd.MM.yyyy HH:mm")</td>
+                                <td>@muayene.HizmetAd</td>
+                                <td>@muayene.VeterinerAdSoyad</td>
+                                <td>@muayene.Tani</td>
+                                <td class="text-end text-nowrap">
+                                    @if (muayene.NotMevcutMu)
+                                    {
+                                        <a asp-controller="Randevu" asp-action="MuayeneNotu" asp-route-id="@muayene.RandevuId" class="btn btn-sm btn-outline-primary">Notu Gör</a>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">-</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>

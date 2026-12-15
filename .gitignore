@@ -485,3 +485,7 @@ $RECYCLE.BIN/
 *.db
 *.db-shm
 *.db-wal
+
+# Yüklenen fotoğraflar (.gitkeep hariç)
+wwwroot/uploads/*
+!wwwroot/uploads/.gitkeep
