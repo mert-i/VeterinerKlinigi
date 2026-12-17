@@ -1,5 +1,7 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinigi.Data;
+using VeterinerKlinigi.Dtos;
 using VeterinerKlinigi.Models;
 using VeterinerKlinigi.ViewModels;
 
@@ -508,6 +510,242 @@ public class RandevuServisi(UygulamaDbContext dbContext) : IRandevuServisi
         };
     }
 
+    // Seçilen hizmet ve tarih için o hizmeti verebilen veterinerleri ve uygun saat dilimlerini getirir.
+    public async Task<HizmetUygunlukDto> HizmetIcinUygunSaatleriGetirAsync(int hizmetId, DateTime tarih)
+    {
+        var tarihMetni = tarih.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        if (hizmetId <= 0)
+        {
+            return new HizmetUygunlukDto
+            {
+                Basarili = false,
+                Mesaj = "Geçerli bir hizmet numarası belirtilmelidir.",
+                HizmetId = hizmetId,
+                Tarih = tarihMetni
+            };
+        }
+
+        var hizmet = await dbContext.Hizmetler
+            .AsNoTracking()
+            .Where(h => h.Id == hizmetId)
+            .Select(h => new { h.Id, h.Ad, h.SureDakika, h.Ucret })
+            .FirstOrDefaultAsync();
+
+        if (hizmet is null)
+        {
+            return new HizmetUygunlukDto
+            {
+                Basarili = false,
+                Mesaj = "Belirtilen hizmet bulunamadı.",
+                HizmetId = hizmetId,
+                Tarih = tarihMetni
+            };
+        }
+
+        if (tarih.Date < DateTime.Today)
+        {
+            return new HizmetUygunlukDto
+            {
+                Basarili = false,
+                Mesaj = "Geçmiş bir tarih için uygun saat sorgulanamaz.",
+                HizmetId = hizmet.Id,
+                HizmetAd = hizmet.Ad,
+                SureDakika = hizmet.SureDakika,
+                Ucret = hizmet.Ucret,
+                Tarih = tarihMetni
+            };
+        }
+
+        var veterinerler = await dbContext.Veterinerler
+            .AsNoTracking()
+            .Where(v => v.Hizmetler.Any(h => h.Id == hizmet.Id))
+            .OrderBy(v => v.AdSoyad)
+            .Select(v => new
+            {
+                v.Id,
+                v.AdSoyad,
+                v.UzmanlikAlani,
+                KlinikAd = v.Klinik.Ad
+            })
+            .ToListAsync();
+
+        var sonuc = new HizmetUygunlukDto
+        {
+            Basarili = true,
+            HizmetId = hizmet.Id,
+            HizmetAd = hizmet.Ad,
+            SureDakika = hizmet.SureDakika,
+            Ucret = hizmet.Ucret,
+            Tarih = tarihMetni
+        };
+
+        if (veterinerler.Count == 0)
+        {
+            sonuc.Mesaj = "Bu hizmeti verebilen veteriner bulunamadı.";
+            return sonuc;
+        }
+
+        foreach (var veteriner in veterinerler)
+        {
+            var dilimler = await UygunSaatDilimleriniGetirAsync(veteriner.Id, tarih.Date, hizmet.Id);
+            sonuc.Veterinerler.Add(new VeterinerUygunlukDto
+            {
+                VeterinerId = veteriner.Id,
+                AdSoyad = veteriner.AdSoyad,
+                UzmanlikAlani = veteriner.UzmanlikAlani,
+                KlinikAd = veteriner.KlinikAd,
+                UygunSaatler = dilimler
+                    .Select(d => new SaatDilimiDto
+                    {
+                        Baslangic = d.Baslangic.ToString(@"hh\:mm"),
+                        Bitis = d.Bitis.ToString(@"hh\:mm")
+                    })
+                    .ToList()
+            });
+        }
+
+        if (sonuc.Veterinerler.All(v => v.UygunSaatler.Count == 0))
+        {
+            sonuc.Mesaj = "Seçilen tarihte uygun saat dilimi bulunamadı.";
+        }
+
+        return sonuc;
+    }
+
+    // Giriş yapan kullanıcının adı verilen evcil hayvanının geçmiş ve yaklaşan aşılarını döndürür.
+    public async Task<AsiTakvimiDto> SahipEvcilHayvanAsiTakvimiGetirAsync(string kullaniciId, string hayvanAdi)
+    {
+        var (bulundu, hataMesaji, hayvan) = await SahipEvcilHayvaniniAdlaBulAsync(kullaniciId, hayvanAdi);
+        if (!bulundu || hayvan is null)
+        {
+            return new AsiTakvimiDto
+            {
+                HayvanBulundu = false,
+                Mesaj = hataMesaji
+            };
+        }
+
+        var bugun = DateTime.Today;
+        var asilar = await dbContext.AsiKayitlari
+            .AsNoTracking()
+            .Where(a => a.EvcilHayvanId == hayvan.Id)
+            .OrderByDescending(a => a.YapildigiTarih)
+            .ThenByDescending(a => a.Id)
+            .Select(a => new
+            {
+                a.AsiAdi,
+                a.YapildigiTarih,
+                a.SonrakiDozTarihi,
+                a.Notlar
+            })
+            .ToListAsync();
+
+        var gecmisAsilar = asilar
+            .Where(a => a.YapildigiTarih.Date <= bugun)
+            .Select(a => new AsiKaydiOzetDto
+            {
+                AsiAdi = a.AsiAdi,
+                YapildigiTarih = a.YapildigiTarih.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                SonrakiDozTarihi = a.SonrakiDozTarihi?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                Notlar = a.Notlar
+            })
+            .ToList();
+
+        var yaklasanAsilar = asilar
+            .Where(a => (a.SonrakiDozTarihi.HasValue && a.SonrakiDozTarihi.Value.Date >= bugun)
+                || a.YapildigiTarih.Date > bugun)
+            .OrderBy(a => a.SonrakiDozTarihi ?? a.YapildigiTarih)
+            .Select(a => new AsiKaydiOzetDto
+            {
+                AsiAdi = a.AsiAdi,
+                YapildigiTarih = a.YapildigiTarih.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                SonrakiDozTarihi = a.SonrakiDozTarihi?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                Notlar = a.Notlar
+            })
+            .ToList();
+
+        return new AsiTakvimiDto
+        {
+            HayvanBulundu = true,
+            EvcilHayvanAd = hayvan.Ad,
+            Tur = hayvan.Tur,
+            Irk = hayvan.Irk,
+            GecmisAsilar = gecmisAsilar,
+            YaklasanAsilar = yaklasanAsilar,
+            Mesaj = asilar.Count == 0 ? "Bu evcil hayvana ait aşı kaydı bulunmamaktadır." : null
+        };
+    }
+
+    // Giriş yapan kullanıcının hayvan adıyla mevcut RandevuOlusturAsync iş kuralları üzerinden randevu oluşturur.
+    public async Task<RandevuIslemSonucu> HayvanAdiylaRandevuOlusturAsync(
+        string kullaniciId,
+        string hayvanAdi,
+        int hizmetId,
+        int veterinerId,
+        DateTime tarih,
+        TimeSpan saat)
+    {
+        var (bulundu, hataMesaji, hayvan) = await SahipEvcilHayvaniniAdlaBulAsync(kullaniciId, hayvanAdi);
+        if (!bulundu || hayvan is null)
+        {
+            return RandevuIslemSonucu.Hata(hataMesaji ?? "Evcil hayvan bulunamadı.");
+        }
+
+        var model = new RandevuAlViewModel
+        {
+            EvcilHayvanId = hayvan.Id,
+            HizmetId = hizmetId,
+            VeterinerId = veterinerId,
+            Tarih = tarih.Date,
+            SecilenSaat = saat
+        };
+
+        return await RandevuOlusturAsync(kullaniciId, model);
+    }
+
+    // Yalnızca giriş yapan hayvan sahibine ait evcil hayvanlar arasında Türkçe büyük/küçük harf duyarsız arama yapar.
+    private async Task<(bool Bulundu, string? HataMesaji, EvcilHayvanOzet? Hayvan)> SahipEvcilHayvaniniAdlaBulAsync(
+        string kullaniciId,
+        string hayvanAdi)
+    {
+        if (string.IsNullOrWhiteSpace(kullaniciId))
+        {
+            return (false, "Kullanıcı kimliği doğrulanamadı.", null);
+        }
+
+        if (string.IsNullOrWhiteSpace(hayvanAdi))
+        {
+            return (false, "Evcil hayvan adı boş olamaz.", null);
+        }
+
+        var arananAd = hayvanAdi.Trim();
+        var sahipHayvanlari = await dbContext.EvcilHayvanlar
+            .AsNoTracking()
+            .Where(e => e.HayvanSahibi.IdentityUserId == kullaniciId)
+            .Select(e => new EvcilHayvanOzet(e.Id, e.Ad, e.Tur, e.Irk))
+            .ToListAsync();
+
+        var turkceKiyas = CultureInfo.GetCultureInfo("tr-TR").CompareInfo;
+        var eslesenler = sahipHayvanlari
+            .Where(h => turkceKiyas.Compare(h.Ad.Trim(), arananAd, CompareOptions.IgnoreCase) == 0)
+            .ToList();
+
+        if (eslesenler.Count == 0)
+        {
+            return (false, $"'{arananAd}' adlı evcil hayvan bulunamadı.", null);
+        }
+
+        if (eslesenler.Count > 1)
+        {
+            return (false, $"Hesabınızda '{arananAd}' adlı birden fazla evcil hayvan kayıtlı olduğu için tekil seçim yapılamadı.", null);
+        }
+
+        return (true, null, eslesenler[0]);
+    }
+
+    private sealed record EvcilHayvanOzet(int Id, string Ad, string Tur, string Irk);
+
     // Veteriner müsaitliğini klinik saatleriyle kesiştirir, hizmet süresine böler ve aktif çakışmaları eler.
     private async Task<IReadOnlyList<UygunSaatDilimiViewModel>> UygunSaatDilimleriniHesaplaAsync(
         Veteriner veteriner,
@@ -521,11 +759,13 @@ public class RandevuServisi(UygulamaDbContext dbContext) : IRandevuServisi
         }
 
         var gunBitis = gunBaslangic.AddDays(1);
-        var musaitlikler = await dbContext.VeterinerMusaitlikler
+        // SQLite ORDER BY içinde TimeSpan desteklemediğinden sıralama bellek tarafında yapılır.
+        var musaitlikler = (await dbContext.VeterinerMusaitlikler
             .AsNoTracking()
             .Where(m => m.VeterinerId == veteriner.Id && m.Gun == gunBaslangic.DayOfWeek)
+            .ToListAsync())
             .OrderBy(m => m.BaslangicSaati)
-            .ToListAsync();
+            .ToList();
 
         if (musaitlikler.Count == 0)
         {

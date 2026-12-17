@@ -1,8 +1,10 @@
 using System.Globalization;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinigi.Data;
+using VeterinerKlinigi.Security;
 using VeterinerKlinigi.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -33,6 +35,26 @@ builder.Services.AddDbContext<UygulamaDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("VarsayilanBaglanti")));
 
 builder.Services.AddScoped<IRandevuServisi, RandevuServisi>();
+builder.Services.AddHttpContextAccessor();
+
+// Varsayılan cookie kimlik doğrulaması korunur; Basic şema yalnızca /mcp politikası için eklenir.
+builder.Services.AddAuthentication()
+    .AddScheme<AuthenticationSchemeOptions, BasicAuthenticationHandler>(
+        BasicAuthenticationHandler.SemaAdi,
+        _ => { });
+
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy("McpHayvanSahibiPolitikasi", politika =>
+    {
+        politika.AddAuthenticationSchemes(BasicAuthenticationHandler.SemaAdi);
+        politika.RequireAuthenticatedUser();
+        politika.RequireRole("HayvanSahibi");
+    });
+
+// MCP sunucusu ve bu derlemedeki [McpServerToolType] araçları kaydedilir.
+builder.Services.AddMcpServer()
+    .WithHttpTransport()
+    .WithToolsFromAssembly();
 
 var app = builder.Build();
 
@@ -73,5 +95,8 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
+
+// /mcp ucu yalnızca Basic kimlik doğrulaması ve HayvanSahibi rolüyle erişilebilir.
+app.MapMcp("/mcp").RequireAuthorization("McpHayvanSahibiPolitikasi");
 
 app.Run();

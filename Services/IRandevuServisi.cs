@@ -1,3 +1,4 @@
+using VeterinerKlinigi.Dtos;
 using VeterinerKlinigi.Models;
 using VeterinerKlinigi.ViewModels;
 
@@ -37,6 +38,18 @@ public interface IRandevuServisi
     Task<MuayeneNotuDetayViewModel?> SahipMuayeneNotuGetirAsync(int randevuId, string kullaniciId);
 
     Task<YonetimOzetViewModel> AdminYonetimOzetiniGetirAsync();
+
+    Task<HizmetUygunlukDto> HizmetIcinUygunSaatleriGetirAsync(int hizmetId, DateTime tarih);
+
+    Task<AsiTakvimiDto> SahipEvcilHayvanAsiTakvimiGetirAsync(string kullaniciId, string hayvanAdi);
+
+    Task<RandevuIslemSonucu> HayvanAdiylaRandevuOlusturAsync(
+        string kullaniciId,
+        string hayvanAdi,
+        int hizmetId,
+        int veterinerId,
+        DateTime tarih,
+        TimeSpan saat);
 }
 
 // Servis işlemlerinin başarı, bulunamama ve Türkçe hata mesajı sonucunu taşır.
