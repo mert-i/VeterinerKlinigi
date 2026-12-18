@@ -2,17 +2,20 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using VeterinerKlinigi.Data;
+using VeterinerKlinigi.Helpers;
 using VeterinerKlinigi.Models;
+using VeterinerKlinigi.Services;
 using VeterinerKlinigi.ViewModels;
 
 namespace VeterinerKlinigi.Controllers;
 
-// Kullanıcı kayıt, giriş, çıkış ve yetkisiz erişim işlemlerini yönetir.
+// Kullanıcı kayıt, giriş, çıkış, şifre değiştirme ve yetkisiz erişim işlemlerini yönetir.
 public class HesapController(
     UygulamaDbContext dbContext,
     UserManager<IdentityUser> userManager,
     SignInManager<IdentityUser> signInManager,
-    RoleManager<IdentityRole> roleManager) : Controller
+    RoleManager<IdentityRole> roleManager,
+    ITelefonServisi telefonServisi) : Controller
 {
     [AllowAnonymous]
     [HttpGet]
@@ -44,6 +47,12 @@ public class HesapController(
         if (await userManager.FindByEmailAsync(normalizeEposta) is not null)
         {
             ModelState.AddModelError(nameof(model.Eposta), "Bu e-posta adresiyle zaten bir hesap bulunmaktadır.");
+            return View(model);
+        }
+
+        if (await telefonServisi.TelefonBaskasindaKayitliMiAsync(model.Telefon))
+        {
+            ModelState.AddModelError(nameof(model.Telefon), "Bu telefon numarası başka bir hesapta kayıtlı.");
             return View(model);
         }
 
@@ -183,6 +192,45 @@ public class HesapController(
         return RedirectToAction("Index", "Home");
     }
 
+    // Admin dahil tüm oturum açmış kullanıcılar için ortak şifre değiştirme akışı.
+    [Authorize]
+    [HttpGet]
+    public IActionResult SifreDegistir()
+    {
+        return View("~/Views/Profil/SifreDegistir.cshtml", new SifreDegistirViewModel());
+    }
+
+    [Authorize]
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SifreDegistir(SifreDegistirViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            return View("~/Views/Profil/SifreDegistir.cshtml", model);
+        }
+
+        var kullanici = await userManager.GetUserAsync(User);
+        if (kullanici is null)
+        {
+            return NotFound();
+        }
+
+        var sonuc = await userManager.ChangePasswordAsync(kullanici, model.MevcutSifre, model.YeniSifre);
+        if (!sonuc.Succeeded)
+        {
+            IdentityHataCevirici.ModelStateHatalariniEkle(ModelState, sonuc);
+            return View("~/Views/Profil/SifreDegistir.cshtml", model);
+        }
+
+        await signInManager.RefreshSignInAsync(kullanici);
+        TempData["BasariMesaji"] = "Şifreniz başarıyla değiştirildi.";
+
+        return User.IsInRole("Admin")
+            ? RedirectToAction("Index", "Yonetim")
+            : RedirectToAction("Index", "Profil");
+    }
+
     [AllowAnonymous]
     [HttpGet]
     public IActionResult ErisimEngellendi()
@@ -206,19 +254,6 @@ public class HesapController(
     }
 
     // Identity hata kodlarını Türkçe kullanıcı mesajlarına dönüştürür.
-    private void IdentityHatalariniEkle(IdentityResult sonuc)
-    {
-        foreach (var hata in sonuc.Errors)
-        {
-            var mesaj = hata.Code switch
-            {
-                "DuplicateUserName" or "DuplicateEmail" => "Bu e-posta adresiyle zaten bir hesap bulunmaktadır.",
-                "InvalidEmail" => "Geçerli bir e-posta adresi giriniz.",
-                "PasswordTooShort" => "Şifre en az 3 karakter olmalıdır.",
-                _ => hata.Description
-            };
-
-            ModelState.AddModelError(string.Empty, mesaj);
-        }
-    }
+    private void IdentityHatalariniEkle(IdentityResult sonuc) =>
+        IdentityHataCevirici.ModelStateHatalariniEkle(ModelState, sonuc);
 }

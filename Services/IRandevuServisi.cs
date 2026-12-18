@@ -29,6 +29,8 @@ public interface IRandevuServisi
 
     Task<RandevuOnayViewModel?> AdminRandevuOnayGetirAsync(int randevuId);
 
+    Task<RandevuIslemSonucu> AdminRandevuIptalEtAsync(int randevuId);
+
     Task<RandevuIslemSonucu> AdminRandevuSilAsync(int randevuId);
 
     Task<MuayeneNotuFormViewModel?> VeterinerMuayeneNotuFormGetirAsync(int randevuId, string kullaniciId);

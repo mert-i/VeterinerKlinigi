@@ -48,6 +48,9 @@ else
                                 <form asp-action="Reddet" asp-route-id="@randevu.Id" method="post" class="d-inline ms-1" onsubmit="return confirm('Bu randevuyu reddetmek istediğinizden emin misiniz? Bu işlem geri alınamaz.');">
                                     <button type="submit" class="btn btn-sm btn-danger">Reddet</button>
                                 </form>
+                                <form asp-action="IptalEt" asp-route-id="@randevu.Id" method="post" class="d-inline ms-1" onsubmit="return confirm('Bu randevuyu iptal etmek istediğinizden emin misiniz?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">İptal Et</button>
+                                </form>
                             }
                             else if (randevu.Durum == RandevuDurumu.Onaylandi)
                             {
@@ -57,8 +60,11 @@ else
                                 }
                                 else
                                 {
-                                    <span class="text-muted small">Randevu saati bekleniyor</span>
+                                    <span class="text-muted small me-2">Randevu saati bekleniyor</span>
                                 }
+                                <form asp-action="IptalEt" asp-route-id="@randevu.Id" method="post" class="d-inline ms-1" onsubmit="return confirm('Bu randevuyu iptal etmek istediğinizden emin misiniz?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">İptal Et</button>
+                                </form>
                             }
                             else if (randevu.Durum == RandevuDurumu.Tamamlandi)
                             {

@@ -96,6 +96,12 @@ public class RandevuServisi(UygulamaDbContext dbContext) : IRandevuServisi
             return RandevuIslemSonucu.Hata("Randevu tarihi ve saati gelecek bir zaman olmalıdır.");
         }
 
+        var bitisSaati = secilenSaat + TimeSpan.FromMinutes(hizmet.SureDakika);
+        if (CalismaKurallari.OgleArasiIleCakisiyorMu(secilenSaat, bitisSaati))
+        {
+            return RandevuIslemSonucu.Hata("12:00-13:00 öğle arasında randevu alınamaz.");
+        }
+
         await using var transaction = await dbContext.Database.BeginTransactionAsync();
 
         try
@@ -361,6 +367,31 @@ public class RandevuServisi(UygulamaDbContext dbContext) : IRandevuServisi
             .FirstOrDefaultAsync();
     }
 
+    public async Task<RandevuIslemSonucu> AdminRandevuIptalEtAsync(int randevuId)
+    {
+        var randevu = await dbContext.Randevular.FirstOrDefaultAsync(r => r.Id == randevuId);
+        if (randevu is null)
+        {
+            return RandevuIslemSonucu.Bulunamadi();
+        }
+
+        var (gecerli, hataMesaji) = DurumGecisiniDogrula(
+            randevu.Durum,
+            RandevuDurumu.IptalEdildi,
+            RandevuIslemYapan.Admin);
+
+        if (!gecerli)
+        {
+            return RandevuIslemSonucu.Hata(hataMesaji!);
+        }
+
+        // İptal edilen randevu kaydı silinmez; durumu IptalEdildi olarak güncellenir.
+        randevu.Durum = RandevuDurumu.IptalEdildi;
+        await dbContext.SaveChangesAsync();
+
+        return RandevuIslemSonucu.Basari(randevu.Id);
+    }
+
     public async Task<RandevuIslemSonucu> AdminRandevuSilAsync(int randevuId)
     {
         var randevu = await dbContext.Randevular.FirstOrDefaultAsync(r => r.Id == randevuId);
@@ -583,11 +614,11 @@ public class RandevuServisi(UygulamaDbContext dbContext) : IRandevuServisi
                 return RandevuIslemSonucu.Bulunamadi();
             }
 
-            if (randevu.Durum is not (RandevuDurumu.Bekliyor or RandevuDurumu.Onaylandi))
+            if (randevu.Durum != RandevuDurumu.Bekliyor)
             {
                 await transaction.RollbackAsync();
                 return RandevuIslemSonucu.Hata(
-                    "Yalnızca 'Bekliyor' veya 'Onaylandı' durumundaki randevuların tarih-saati düzenlenebilir.");
+                    "Yalnızca 'Bekliyor' durumundaki randevuların tarih-saati düzenlenebilir.");
             }
 
             if (normalizeTarihSaat <= DateTime.Now)
@@ -600,6 +631,12 @@ public class RandevuServisi(UygulamaDbContext dbContext) : IRandevuServisi
             var gunBitis = gunBaslangic.AddDays(1);
             var yeniBaslangicSaati = normalizeTarihSaat.TimeOfDay;
             var yeniBitisSaati = yeniBaslangicSaati + TimeSpan.FromMinutes(randevu.SureDakika);
+
+            if (CalismaKurallari.OgleArasiIleCakisiyorMu(yeniBaslangicSaati, yeniBitisSaati))
+            {
+                await transaction.RollbackAsync();
+                return RandevuIslemSonucu.Hata("12:00-13:00 öğle arasında randevu alınamaz.");
+            }
 
             // Veterinerin o günkü müsaitlik aralıkları klinik çalışma saatleriyle kesiştirilir.
             var musaitlikler = await dbContext.VeterinerMusaitlikler
@@ -966,6 +1003,11 @@ public class RandevuServisi(UygulamaDbContext dbContext) : IRandevuServisi
             for (var baslangic = etkinBaslangic; baslangic + hizmetSuresi <= etkinBitis; baslangic += hizmetSuresi)
             {
                 var bitis = baslangic + hizmetSuresi;
+                if (CalismaKurallari.OgleArasiIleCakisiyorMu(baslangic, bitis))
+                {
+                    continue;
+                }
+
                 var slotBaslangicTarih = gunBaslangic.Add(baslangic);
                 var slotBitisTarih = gunBaslangic.Add(bitis);
 
@@ -1019,7 +1061,14 @@ public class RandevuServisi(UygulamaDbContext dbContext) : IRandevuServisi
 
         if (islemYapan == RandevuIslemYapan.Admin)
         {
-            return (false, "Admin randevu durumunu değiştiremez.");
+            if (hedefDurum == RandevuDurumu.IptalEdildi)
+            {
+                return mevcutDurum is RandevuDurumu.Bekliyor or RandevuDurumu.Onaylandi
+                    ? (true, null)
+                    : (false, "Yalnızca 'Bekliyor' veya 'Onaylandı' durumundaki randevular iptal edilebilir.");
+            }
+
+            return (false, "Admin randevuyu onaylayamaz veya reddedemez; yalnızca 'Bekliyor' veya 'Onaylandı' randevuları iptal edebilir.");
         }
 
         if (islemYapan == RandevuIslemYapan.HayvanSahibi)
@@ -1027,6 +1076,13 @@ public class RandevuServisi(UygulamaDbContext dbContext) : IRandevuServisi
             return hedefDurum == RandevuDurumu.IptalEdildi && mevcutDurum == RandevuDurumu.Bekliyor
                 ? (true, null)
                 : (false, "Yalnızca 'Bekliyor' durumundaki randevular iptal edilebilir.");
+        }
+
+        if (hedefDurum == RandevuDurumu.IptalEdildi)
+        {
+            return !muayeneNotuKaydiMi && mevcutDurum is RandevuDurumu.Bekliyor or RandevuDurumu.Onaylandi
+                ? (true, null)
+                : (false, "Yalnızca 'Bekliyor' veya 'Onaylandı' durumundaki randevular iptal edilebilir.");
         }
 
         if (hedefDurum is RandevuDurumu.Onaylandi or RandevuDurumu.Reddedildi)

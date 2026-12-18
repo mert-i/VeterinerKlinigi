@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Hosting;
 using VeterinerKlinigi.Models;
+using VeterinerKlinigi.Services;
 
 namespace VeterinerKlinigi.Data;
 
@@ -16,15 +17,6 @@ public static class BaslangicVerisi
     private const string DemoVeteriner2Eposta = "veteriner2@klinik.com";
     private const string DemoSahipEposta = "sahip@klinik.com";
     private const string DemoSifre = "123";
-
-    private static readonly DayOfWeek[] HaftaIciGunleri =
-    [
-        DayOfWeek.Monday,
-        DayOfWeek.Tuesday,
-        DayOfWeek.Wednesday,
-        DayOfWeek.Thursday,
-        DayOfWeek.Friday
-    ];
 
     public static async Task HazirlaAsync(IServiceProvider serviceProvider)
     {
@@ -133,26 +125,18 @@ public static class BaslangicVerisi
 
             dbContext.Veterinerler.AddRange(vet1, vet2);
 
-            // İki veteriner için hafta içi 09:00-12:00 ve 13:00-17:00 müsaitlik dilimleri eklenir.
+            // İki veteriner için hafta içi 09:00-18:00 tek aralık varsayılan müsaitlik eklenir.
             foreach (var veteriner in new[] { vet1, vet2 })
             {
-                foreach (var gun in HaftaIciGunleri)
+                foreach (var gun in CalismaKurallari.HaftaIciGunleri)
                 {
-                    dbContext.VeterinerMusaitlikler.AddRange(
-                        new VeterinerMusaitlik
-                        {
-                            Veteriner = veteriner,
-                            Gun = gun,
-                            BaslangicSaati = new TimeSpan(9, 0, 0),
-                            BitisSaati = new TimeSpan(12, 0, 0)
-                        },
-                        new VeterinerMusaitlik
-                        {
-                            Veteriner = veteriner,
-                            Gun = gun,
-                            BaslangicSaati = new TimeSpan(13, 0, 0),
-                            BitisSaati = new TimeSpan(17, 0, 0)
-                        });
+                    dbContext.VeterinerMusaitlikler.Add(new VeterinerMusaitlik
+                    {
+                        Veteriner = veteriner,
+                        Gun = gun,
+                        BaslangicSaati = CalismaKurallari.VarsayilanBaslangicSaati,
+                        BitisSaati = CalismaKurallari.VarsayilanBitisSaati
+                    });
                 }
             }
 

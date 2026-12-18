@@ -39,9 +39,9 @@ public class AdminRandevuController(
             return NotFound();
         }
 
-        if (model.MevcutDurum is not (RandevuDurumu.Bekliyor or RandevuDurumu.Onaylandi))
+        if (model.MevcutDurum != RandevuDurumu.Bekliyor)
         {
-            TempData["HataMesaji"] = "Yalnızca 'Bekliyor' veya 'Onaylandı' durumundaki randevular düzenlenebilir.";
+            TempData["HataMesaji"] = "Yalnızca 'Bekliyor' durumundaki randevular düzenlenebilir.";
             return RedirectToAction(nameof(Index));
         }
 
@@ -85,6 +85,27 @@ public class AdminRandevuController(
         }
 
         TempData["BasariMesaji"] = "Randevu tarih ve saati başarıyla güncellendi.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    // Admin Bekliyor veya Onaylandi durumundaki randevuyu IptalEdildi durumuna geçirir.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> IptalEt(int id)
+    {
+        var sonuc = await randevuServisi.AdminRandevuIptalEtAsync(id);
+        if (sonuc.KayitBulunamadi)
+        {
+            return NotFound();
+        }
+
+        if (!sonuc.Basarili)
+        {
+            TempData["HataMesaji"] = sonuc.HataMesaji;
+            return RedirectToAction(nameof(Index));
+        }
+
+        TempData["BasariMesaji"] = "Randevu iptal edildi.";
         return RedirectToAction(nameof(Index));
     }
 

@@ -1,0 +1,57 @@
+@model ProfilDuzenleViewModel
+@{
+    ViewData["Title"] = "Profili Düzenle";
+}
+
+<h1 class="h3 mb-3">Profili Düzenle</h1>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <form asp-action="Duzenle" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+            <div class="mb-3">
+                <label class="form-label">E-posta</label>
+                <input class="form-control" value="@Model.Eposta" readonly disabled />
+                <div class="form-text">E-posta adresi güvenlik nedeniyle değiştirilemez.</div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="AdSoyad" class="form-label"></label>
+                    <input asp-for="AdSoyad" class="form-control" autocomplete="name" />
+                    <span asp-validation-for="AdSoyad" class="text-danger"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Telefon" class="form-label"></label>
+                    <input asp-for="Telefon" class="form-control" autocomplete="tel" />
+                    <span asp-validation-for="Telefon" class="text-danger"></span>
+                </div>
+            </div>
+
+            @if (Model.VeterinerMi)
+            {
+                <div class="mb-3">
+                    <label asp-for="UzmanlikAlani" class="form-label"></label>
+                    <input asp-for="UzmanlikAlani" class="form-control" data-val="true" data-val-required="Uzmanlık alanı zorunludur." />
+                    <span asp-validation-for="UzmanlikAlani" class="text-danger"></span>
+                </div>
+            }
+            else
+            {
+                <div class="mb-3">
+                    <label asp-for="Adres" class="form-label"></label>
+                    <textarea asp-for="Adres" class="form-control" rows="2" autocomplete="street-address"></textarea>
+                    <span asp-validation-for="Adres" class="text-danger"></span>
+                </div>
+            }
+
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+            <a asp-action="Index" class="btn btn-secondary">İptal</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,6 +1,7 @@
 @model VeterinerMusaitlikViewModel
 @{ ViewData["Title"] = "Yeni Müsaitlik"; }
 <h1 class="h3 mb-3">Yeni Müsaitlik</h1>
+<div class="alert alert-info mb-3">12:00-13:00 öğle arasıdır, randevu alınamaz</div>
 <div class="card shadow-sm"><div class="card-body"><form asp-action="Ekle" method="post">
 <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
 <div class="row"><div class="col-md-6 mb-3"><label asp-for="VeterinerId" class="form-label"></label><select asp-for="VeterinerId" asp-items="ViewBag.VeterinerId" class="form-select"><option value="">Veteriner seçiniz</option></select><span asp-validation-for="VeterinerId" class="text-danger"></span></div>

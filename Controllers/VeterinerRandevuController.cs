@@ -83,4 +83,31 @@ public class VeterinerRandevuController(
         TempData["BasariMesaji"] = "Randevu reddedildi.";
         return RedirectToAction(nameof(Index));
     }
+
+    // Bekliyor veya Onaylandi durumundaki kendi randevusunu IptalEdildi durumuna geçirir.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> IptalEt(int id)
+    {
+        var kullaniciId = userManager.GetUserId(User);
+        if (string.IsNullOrWhiteSpace(kullaniciId))
+        {
+            return NotFound();
+        }
+
+        var sonuc = await randevuServisi.VeterinerRandevuDurumGuncelleAsync(id, kullaniciId, RandevuDurumu.IptalEdildi);
+        if (sonuc.KayitBulunamadi)
+        {
+            return NotFound();
+        }
+
+        if (!sonuc.Basarili)
+        {
+            TempData["HataMesaji"] = sonuc.HataMesaji;
+            return RedirectToAction(nameof(Index));
+        }
+
+        TempData["BasariMesaji"] = "Randevu iptal edildi.";
+        return RedirectToAction(nameof(Index));
+    }
 }

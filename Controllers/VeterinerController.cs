@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinigi.Data;
 using VeterinerKlinigi.Models;
+using VeterinerKlinigi.Services;
 using VeterinerKlinigi.ViewModels;
 
 namespace VeterinerKlinigi.Controllers;
@@ -14,7 +15,8 @@ namespace VeterinerKlinigi.Controllers;
 public class VeterinerController(
     UygulamaDbContext dbContext,
     UserManager<IdentityUser> userManager,
-    RoleManager<IdentityRole> roleManager) : Controller
+    RoleManager<IdentityRole> roleManager,
+    ITelefonServisi telefonServisi) : Controller
 {
     // Veteriner, klinik ve verebildiği hizmetleri tek sorguda listeler.
     [HttpGet]
@@ -52,6 +54,13 @@ public class VeterinerController(
         if (await userManager.FindByEmailAsync(normalizeEposta) is not null)
         {
             ModelState.AddModelError(nameof(model.Eposta), "Bu e-posta adresiyle zaten bir hesap bulunmaktadır.");
+            await SecimListeleriniHazirla(model.KlinikId, model.HizmetIdleri);
+            return View(model);
+        }
+
+        if (await telefonServisi.TelefonBaskasindaKayitliMiAsync(model.Telefon))
+        {
+            ModelState.AddModelError(nameof(model.Telefon), "Bu telefon numarası başka bir hesapta kayıtlı.");
             await SecimListeleriniHazirla(model.KlinikId, model.HizmetIdleri);
             return View(model);
         }
@@ -120,6 +129,19 @@ public class VeterinerController(
             };
 
             dbContext.Veterinerler.Add(veteriner);
+
+            // Yeni veteriner için hafta içi (Pazartesi-Cuma) varsayılan 09:00-18:00 müsaitlikleri eklenir.
+            foreach (var gun in CalismaKurallari.HaftaIciGunleri)
+            {
+                dbContext.VeterinerMusaitlikler.Add(new VeterinerMusaitlik
+                {
+                    Veteriner = veteriner,
+                    Gun = gun,
+                    BaslangicSaati = CalismaKurallari.VarsayilanBaslangicSaati,
+                    BitisSaati = CalismaKurallari.VarsayilanBitisSaati
+                });
+            }
+
             await dbContext.SaveChangesAsync();
             await transaction.CommitAsync();
         }
@@ -189,6 +211,13 @@ public class VeterinerController(
         if (ayniEpostaBaskaHesap is not null && ayniEpostaBaskaHesap.Id != veteriner.IdentityUserId)
         {
             ModelState.AddModelError(nameof(model.Eposta), "Bu e-posta adresiyle zaten bir hesap bulunmaktadır.");
+            await SecimListeleriniHazirla(model.KlinikId, model.HizmetIdleri);
+            return View(model);
+        }
+
+        if (await telefonServisi.TelefonBaskasindaKayitliMiAsync(model.Telefon, haricVeterinerId: id))
+        {
+            ModelState.AddModelError(nameof(model.Telefon), "Bu telefon numarası başka bir hesapta kayıtlı.");
             await SecimListeleriniHazirla(model.KlinikId, model.HizmetIdleri);
             return View(model);
         }

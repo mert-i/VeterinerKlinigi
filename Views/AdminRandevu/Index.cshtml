@@ -73,9 +73,15 @@ else
                             <partial name="_RandevuDurumRozeti" model="randevu.Durum" />
                         </td>
                         <td class="text-end text-nowrap">
-                            @if (randevu.Durum is RandevuDurumu.Bekliyor or RandevuDurumu.Onaylandi)
+                            @if (randevu.Durum == RandevuDurumu.Bekliyor)
                             {
                                 <a asp-action="Duzenle" asp-route-id="@randevu.Id" class="btn btn-sm btn-outline-primary me-1">Düzenle</a>
+                            }
+                            @if (randevu.Durum is RandevuDurumu.Bekliyor or RandevuDurumu.Onaylandi)
+                            {
+                                <form asp-action="IptalEt" asp-route-id="@randevu.Id" method="post" class="d-inline me-1" onsubmit="return confirm('Bu randevuyu iptal etmek istediğinizden emin misiniz?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-warning text-dark">İptal Et</button>
+                                </form>
                             }
                             <a asp-action="Sil" asp-route-id="@randevu.Id" class="btn btn-sm btn-outline-danger">Sil</a>
                         </td>

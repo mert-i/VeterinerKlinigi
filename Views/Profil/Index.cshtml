@@ -1,0 +1,65 @@
+@model ProfilGoruntuleViewModel
+@{
+    ViewData["Title"] = "Profilim";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Profilim</h1>
+    <div class="d-flex gap-2">
+        <a asp-action="Duzenle" class="btn btn-primary">Bilgileri Düzenle</a>
+        <a asp-action="SifreDegistir" class="btn btn-outline-secondary">Şifre Değiştir</a>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Hesap Türü</dt>
+            <dd class="col-sm-9">@Model.RolEtiketi</dd>
+
+            <dt class="col-sm-3">Ad Soyad</dt>
+            <dd class="col-sm-9">@Model.AdSoyad</dd>
+
+            <dt class="col-sm-3">E-posta</dt>
+            <dd class="col-sm-9">@Model.Eposta</dd>
+
+            <dt class="col-sm-3">Telefon</dt>
+            <dd class="col-sm-9">@Model.Telefon</dd>
+
+            @if (Model.VeterinerMi)
+            {
+                <dt class="col-sm-3">Uzmanlık Alanı</dt>
+                <dd class="col-sm-9">@Model.UzmanlikAlani</dd>
+
+                <dt class="col-sm-3">Klinik</dt>
+                <dd class="col-sm-9">@Model.KlinikAd</dd>
+
+                <dt class="col-sm-3">Hizmetler</dt>
+                <dd class="col-sm-9">
+                    @if (Model.Hizmetler.Count == 0)
+                    {
+                        <span class="text-muted">-</span>
+                    }
+                    else
+                    {
+                        @string.Join(", ", Model.Hizmetler)
+                    }
+                </dd>
+            }
+            else
+            {
+                <dt class="col-sm-3">Adres</dt>
+                <dd class="col-sm-9">
+                    @if (string.IsNullOrWhiteSpace(Model.Adres))
+                    {
+                        <span class="text-muted">Belirtilmemiş</span>
+                    }
+                    else
+                    {
+                        @Model.Adres
+                    }
+                </dd>
+            }
+        </dl>
+    </div>
+</div>

@@ -35,6 +35,7 @@ builder.Services.AddDbContext<UygulamaDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("VarsayilanBaglanti")));
 
 builder.Services.AddScoped<IRandevuServisi, RandevuServisi>();
+builder.Services.AddScoped<ITelefonServisi, TelefonServisi>();
 builder.Services.AddHttpContextAccessor();
 
 // Varsayılan cookie kimlik doğrulaması korunur; Basic şema yalnızca /mcp politikası için eklenir.

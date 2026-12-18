@@ -59,12 +59,21 @@ public class VeterinerMusaitlikController(UygulamaDbContext dbContext) : Control
             return View(model);
         }
 
-        var cakisanKayit = await dbContext.VeterinerMusaitlikler
-            .AsNoTracking()
-            .AnyAsync(m => m.VeterinerId == model.VeterinerId!.Value
-                && m.Gun == model.Gun!.Value
-                && model.BaslangicSaati!.Value < m.BitisSaati
-                && model.BitisSaati!.Value > m.BaslangicSaati);
+        var gunKayitlari = await AyniGunMusaitlikKayitlariniGetirAsync(
+            model.VeterinerId!.Value,
+            model.Gun!.Value);
+
+        if (gunKayitlari.Count > 0)
+        {
+            ModelState.AddModelError(string.Empty, "Bu gün için zaten bir müsaitlik kaydı var, mevcut kaydı düzenleyin.");
+            await SecimListeleriniHazirla(model.VeterinerId);
+            return View(model);
+        }
+
+        var cakisanKayit = SaatAraligiCakisiyorMu(
+            gunKayitlari,
+            model.BaslangicSaati!.Value,
+            model.BitisSaati!.Value);
 
         if (cakisanKayit)
         {
@@ -126,13 +135,22 @@ public class VeterinerMusaitlikController(UygulamaDbContext dbContext) : Control
             return NotFound();
         }
 
-        var cakisanKayit = await dbContext.VeterinerMusaitlikler
-            .AsNoTracking()
-            .AnyAsync(m => m.Id != id
-                && m.VeterinerId == model.VeterinerId!.Value
-                && m.Gun == model.Gun!.Value
-                && model.BaslangicSaati!.Value < m.BitisSaati
-                && model.BitisSaati!.Value > m.BaslangicSaati);
+        var gunKayitlari = await AyniGunMusaitlikKayitlariniGetirAsync(
+            model.VeterinerId!.Value,
+            model.Gun!.Value,
+            haricKayitId: id);
+
+        if (gunKayitlari.Count > 0)
+        {
+            ModelState.AddModelError(string.Empty, "Bu gün için zaten bir müsaitlik kaydı var, mevcut kaydı düzenleyin.");
+            await SecimListeleriniHazirla(model.VeterinerId);
+            return View(model);
+        }
+
+        var cakisanKayit = SaatAraligiCakisiyorMu(
+            gunKayitlari,
+            model.BaslangicSaati!.Value,
+            model.BitisSaati!.Value);
 
         if (cakisanKayit)
         {
@@ -210,4 +228,23 @@ public class VeterinerMusaitlikController(UygulamaDbContext dbContext) : Control
             new { Deger = (int)DayOfWeek.Sunday, Ad = "Pazar" }
         }, "Deger", "Ad", veterinerId.HasValue ? null : null);
     }
+
+    // SQLite TimeSpan karşılaştırmalarını SQL'e çeviremediği için ilgili gün kayıtları belleğe çekilir.
+    private async Task<List<VeterinerMusaitlik>> AyniGunMusaitlikKayitlariniGetirAsync(
+        int veterinerId,
+        DayOfWeek gun,
+        int? haricKayitId = null) =>
+        await dbContext.VeterinerMusaitlikler
+            .AsNoTracking()
+            .Where(m => m.VeterinerId == veterinerId
+                && m.Gun == gun
+                && (!haricKayitId.HasValue || m.Id != haricKayitId.Value))
+            .ToListAsync();
+
+    // Saat aralığı çakışmasını bellek tarafında TimeSpan karşılaştırmasıyla denetler.
+    private static bool SaatAraligiCakisiyorMu(
+        IEnumerable<VeterinerMusaitlik> mevcutKayitlar,
+        TimeSpan baslangicSaati,
+        TimeSpan bitisSaati) =>
+        mevcutKayitlar.Any(m => baslangicSaati < m.BitisSaati && bitisSaati > m.BaslangicSaati);
 }

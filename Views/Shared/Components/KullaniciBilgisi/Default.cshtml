@@ -1,0 +1,30 @@
+@model KullaniciBilgisiViewModel
+
+<li class="nav-item dropdown">
+    <a class="nav-link dropdown-toggle text-white fw-semibold" href="#" id="kullaniciMenusu" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+        @Model.GorunenAd
+    </a>
+    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="kullaniciMenusu">
+        @if (Model.ProfilVarMi)
+        {
+            <li>
+                <a class="dropdown-item" asp-controller="Profil" asp-action="Index">Profilim</a>
+            </li>
+            <li>
+                <a class="dropdown-item" asp-controller="Profil" asp-action="SifreDegistir">Şifre Değiştir</a>
+            </li>
+        }
+        else
+        {
+            <li>
+                <a class="dropdown-item" asp-controller="Hesap" asp-action="SifreDegistir">Şifre Değiştir</a>
+            </li>
+        }
+        <li><hr class="dropdown-divider" /></li>
+        <li>
+            <form asp-controller="Hesap" asp-action="Cikis" method="post" class="m-0">
+                <button type="submit" class="dropdown-item text-danger">Çıkış</button>
+            </form>
+        </li>
+    </ul>
+</li>

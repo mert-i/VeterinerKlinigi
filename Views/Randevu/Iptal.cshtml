@@ -33,7 +33,7 @@
             </dd>
         </dl>
 
-        <form asp-action="Iptal" asp-route-id="@Model.Id" method="post">
+        <form asp-action="Iptal" asp-route-id="@Model.Id" method="post" onsubmit="return confirm('Bu randevuyu iptal etmek istediğinizden emin misiniz?');">
             <button type="submit" class="btn btn-danger" disabled="@(Model.Durum != RandevuDurumu.Bekliyor)">Evet, İptal Et</button>
             <a asp-action="Index" class="btn btn-secondary">Vazgeç</a>
         </form>
