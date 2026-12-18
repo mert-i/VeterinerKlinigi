@@ -93,7 +93,7 @@ public class HesapController(
                 AdSoyad = model.AdSoyad.Trim(),
                 Telefon = model.Telefon.Trim(),
                 Eposta = normalizeEposta,
-                Adres = model.Adres.Trim(),
+                Adres = string.IsNullOrWhiteSpace(model.Adres) ? string.Empty : model.Adres.Trim(),
                 IdentityUserId = kullanici.Id
             };
 

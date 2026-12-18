@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Http;
 namespace VeterinerKlinigi.ViewModels;
 
 // Evcil hayvan ekleme ve düzenleme formları için doğrulama kurallı ViewModel.
-public class EvcilHayvanFormViewModel : IValidatableObject
+public class EvcilHayvanFormViewModel
 {
     public int? Id { get; set; }
 
@@ -23,10 +23,10 @@ public class EvcilHayvanFormViewModel : IValidatableObject
     [Display(Name = "Irk")]
     public string Irk { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Doğum tarihi zorunludur.")]
-    [DataType(DataType.Date)]
-    [Display(Name = "Doğum Tarihi")]
-    public DateTime? DogumTarihi { get; set; }
+    [Required(ErrorMessage = "Yaş zorunludur.")]
+    [Range(0, 40, ErrorMessage = "Yaş 0 ile 40 arasında olmalıdır.")]
+    [Display(Name = "Yaş")]
+    public int? Yas { get; set; }
 
     [Required(ErrorMessage = "Kilo zorunludur.")]
     [Range(0.1, 200, ErrorMessage = "Kilo 0,1 ile 200 kg arasında olmalıdır.")]
@@ -39,14 +39,4 @@ public class EvcilHayvanFormViewModel : IValidatableObject
 
     // Düzenleme ekranında mevcut fotoğrafı önizlemek için tutulur.
     public string? MevcutFotografYolu { get; set; }
-
-    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
-    {
-        if (DogumTarihi.HasValue && DogumTarihi.Value.Date > DateTime.Today)
-        {
-            yield return new ValidationResult(
-                "Doğum tarihi gelecek bir tarih olamaz.",
-                [nameof(DogumTarihi)]);
-        }
-    }
 }

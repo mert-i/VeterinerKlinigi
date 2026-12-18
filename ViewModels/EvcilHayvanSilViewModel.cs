@@ -11,7 +11,7 @@ public class EvcilHayvanSilViewModel
 
     public string Irk { get; set; } = string.Empty;
 
-    public DateTime DogumTarihi { get; set; }
+    public int Yas { get; set; }
 
     public decimal Kilo { get; set; }
 

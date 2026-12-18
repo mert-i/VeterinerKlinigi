@@ -73,7 +73,10 @@ else
                             <partial name="_RandevuDurumRozeti" model="randevu.Durum" />
                         </td>
                         <td class="text-end text-nowrap">
-                            <a asp-action="Duzenle" asp-route-id="@randevu.Id" class="btn btn-sm btn-outline-primary me-1">Düzenle</a>
+                            @if (randevu.Durum is RandevuDurumu.Bekliyor or RandevuDurumu.Onaylandi)
+                            {
+                                <a asp-action="Duzenle" asp-route-id="@randevu.Id" class="btn btn-sm btn-outline-primary me-1">Düzenle</a>
+                            }
                             <a asp-action="Sil" asp-route-id="@randevu.Id" class="btn btn-sm btn-outline-danger">Sil</a>
                         </td>
                     </tr>

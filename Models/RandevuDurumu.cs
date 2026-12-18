@@ -15,5 +15,8 @@ public enum RandevuDurumu
     Reddedildi = 2,
 
     [Display(Name = "Tamamlandı")]
-    Tamamlandi = 3
+    Tamamlandi = 3,
+
+    [Display(Name = "İptal edildi")]
+    IptalEdildi = 4
 }

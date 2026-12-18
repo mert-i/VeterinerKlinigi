@@ -39,17 +39,16 @@ public class AdminRandevuController(
             return NotFound();
         }
 
-        if (model.Durum == RandevuDurumu.Tamamlandi)
+        if (model.MevcutDurum is not (RandevuDurumu.Bekliyor or RandevuDurumu.Onaylandi))
         {
-            TempData["HataMesaji"] = "Tamamlandı durumundaki randevu düzenlenemez.";
+            TempData["HataMesaji"] = "Yalnızca 'Bekliyor' veya 'Onaylandı' durumundaki randevular düzenlenebilir.";
             return RedirectToAction(nameof(Index));
         }
 
-        DurumListesiniHazirla(model.Durum);
         return View(model);
     }
 
-    // Admin yalnızca randevunun tarih-saatini ve durumunu güncelleyebilir; kurallar serviste doğrulanır.
+    // Admin yalnızca Bekliyor veya Onaylandi randevuların tarih-saatini güncelleyebilir; kurallar serviste doğrulanır.
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Duzenle(int id, AdminRandevuDuzenleViewModel model)
@@ -63,12 +62,10 @@ public class AdminRandevuController(
             }
 
             mevcut.RandevuTarihi = model.RandevuTarihi;
-            mevcut.Durum = model.Durum;
-            DurumListesiniHazirla(model.Durum);
             return View(mevcut);
         }
 
-        var sonuc = await randevuServisi.RandevuGuncelleAsync(id, model.RandevuTarihi!.Value, model.Durum);
+        var sonuc = await randevuServisi.RandevuGuncelleAsync(id, model.RandevuTarihi!.Value);
         if (sonuc.KayitBulunamadi)
         {
             return NotFound();
@@ -84,12 +81,10 @@ public class AdminRandevuController(
 
             ModelState.AddModelError(string.Empty, sonuc.HataMesaji ?? "Randevu güncellenemedi.");
             mevcut.RandevuTarihi = model.RandevuTarihi;
-            mevcut.Durum = model.Durum;
-            DurumListesiniHazirla(model.Durum);
             return View(mevcut);
         }
 
-        TempData["BasariMesaji"] = "Randevu başarıyla güncellendi.";
+        TempData["BasariMesaji"] = "Randevu tarih ve saati başarıyla güncellendi.";
         return RedirectToAction(nameof(Index));
     }
 
@@ -146,7 +141,8 @@ public class AdminRandevuController(
             new { Deger = (int)RandevuDurumu.Bekliyor, Ad = "Bekliyor" },
             new { Deger = (int)RandevuDurumu.Onaylandi, Ad = "Onaylandı" },
             new { Deger = (int)RandevuDurumu.Reddedildi, Ad = "Reddedildi" },
-            new { Deger = (int)RandevuDurumu.Tamamlandi, Ad = "Tamamlandı" }
+            new { Deger = (int)RandevuDurumu.Tamamlandi, Ad = "Tamamlandı" },
+            new { Deger = (int)RandevuDurumu.IptalEdildi, Ad = "İptal edildi" }
         };
 
         ViewBag.Durumlar = new SelectList(

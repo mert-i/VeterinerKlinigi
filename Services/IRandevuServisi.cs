@@ -53,7 +53,7 @@ public interface IRandevuServisi
 
     Task<AdminRandevuDuzenleViewModel?> AdminRandevuDuzenleFormGetirAsync(int randevuId);
 
-    Task<RandevuIslemSonucu> RandevuGuncelleAsync(int randevuId, DateTime yeniTarihSaat, RandevuDurumu yeniDurum);
+    Task<RandevuIslemSonucu> RandevuGuncelleAsync(int randevuId, DateTime yeniTarihSaat);
 }
 
 // Servis işlemlerinin başarı, bulunamama ve Türkçe hata mesajı sonucunu taşır.

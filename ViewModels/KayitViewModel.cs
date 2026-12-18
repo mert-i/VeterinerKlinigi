@@ -16,10 +16,9 @@ public class KayitViewModel
     [Display(Name = "Telefon")]
     public string Telefon { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Adres zorunludur.")]
     [StringLength(500, MinimumLength = 5, ErrorMessage = "Adres 5 ile 500 karakter arasında olmalıdır.")]
-    [Display(Name = "Adres")]
-    public string Adres { get; set; } = string.Empty;
+    [Display(Name = "Adres (isteğe bağlı)")]
+    public string? Adres { get; set; }
 
     [Required(ErrorMessage = "E-posta zorunludur.")]
     [EmailAddress(ErrorMessage = "Geçerli bir e-posta adresi giriniz.")]

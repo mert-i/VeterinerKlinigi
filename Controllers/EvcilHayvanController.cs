@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using VeterinerKlinigi.Data;
+using VeterinerKlinigi.Helpers;
 using VeterinerKlinigi.Models;
 using VeterinerKlinigi.ViewModels;
 
@@ -34,19 +35,19 @@ public class EvcilHayvanController(
         var bugun = DateTime.Today;
         var onBesGunSonra = bugun.AddDays(15);
 
-        var hayvanlar = await dbContext.EvcilHayvanlar
+        var hayvanVerileri = await dbContext.EvcilHayvanlar
             .AsNoTracking()
             .Where(e => e.HayvanSahibiId == sahip.Id)
             .OrderBy(e => e.Ad)
-            .Select(e => new EvcilHayvanListeOgesiViewModel
+            .Select(e => new
             {
-                Id = e.Id,
-                Ad = e.Ad,
-                Tur = e.Tur,
-                Irk = e.Irk,
-                DogumTarihi = e.DogumTarihi,
-                Kilo = e.Kilo,
-                FotografYolu = e.FotografYolu,
+                e.Id,
+                e.Ad,
+                e.Tur,
+                e.Irk,
+                e.DogumTarihi,
+                e.Kilo,
+                e.FotografYolu,
                 AsiSayisi = e.AsiKayitlari.Count,
                 YaklasanAsiSayisi = e.AsiKayitlari.Count(a =>
                     a.SonrakiDozTarihi != null &&
@@ -55,6 +56,22 @@ public class EvcilHayvanController(
                 RandevuSayisi = e.Randevular.Count
             })
             .ToListAsync();
+
+        var hayvanlar = hayvanVerileri
+            .Select(e => new EvcilHayvanListeOgesiViewModel
+            {
+                Id = e.Id,
+                Ad = e.Ad,
+                Tur = e.Tur,
+                Irk = e.Irk,
+                Yas = YasHesaplayici.YasHesapla(e.DogumTarihi),
+                Kilo = e.Kilo,
+                FotografYolu = e.FotografYolu,
+                AsiSayisi = e.AsiSayisi,
+                YaklasanAsiSayisi = e.YaklasanAsiSayisi,
+                RandevuSayisi = e.RandevuSayisi
+            })
+            .ToList();
 
         return View(hayvanlar);
     }
@@ -69,26 +86,38 @@ public class EvcilHayvanController(
             return NotFound();
         }
 
-        var detay = await dbContext.EvcilHayvanlar
+        var hayvanVerisi = await dbContext.EvcilHayvanlar
             .AsNoTracking()
             .Where(e => e.Id == id && e.HayvanSahibiId == sahip.Id)
-            .Select(e => new EvcilHayvanDetayViewModel
+            .Select(e => new
             {
-                Id = e.Id,
-                Ad = e.Ad,
-                Tur = e.Tur,
-                Irk = e.Irk,
-                DogumTarihi = e.DogumTarihi,
-                Kilo = e.Kilo,
-                FotografYolu = e.FotografYolu,
+                e.Id,
+                e.Ad,
+                e.Tur,
+                e.Irk,
+                e.DogumTarihi,
+                e.Kilo,
+                e.FotografYolu,
                 RandevuSayisi = e.Randevular.Count
             })
             .FirstOrDefaultAsync();
 
-        if (detay is null)
+        if (hayvanVerisi is null)
         {
             return NotFound();
         }
+
+        var detay = new EvcilHayvanDetayViewModel
+        {
+            Id = hayvanVerisi.Id,
+            Ad = hayvanVerisi.Ad,
+            Tur = hayvanVerisi.Tur,
+            Irk = hayvanVerisi.Irk,
+            Yas = YasHesaplayici.YasHesapla(hayvanVerisi.DogumTarihi),
+            Kilo = hayvanVerisi.Kilo,
+            FotografYolu = hayvanVerisi.FotografYolu,
+            RandevuSayisi = hayvanVerisi.RandevuSayisi
+        };
 
         // SQLite'da iç içe sıralı alt koleksiyon projeksiyonu APPLY hatası üretebildiği için aşılar ve muayene geçmişi ayrı sorgulanır.
         detay.Asilar = await dbContext.AsiKayitlari
@@ -171,7 +200,7 @@ public class EvcilHayvanController(
             Ad = model.Ad.Trim(),
             Tur = model.Tur.Trim(),
             Irk = model.Irk.Trim(),
-            DogumTarihi = model.DogumTarihi!.Value.Date,
+            DogumTarihi = DateTime.Today.AddYears(-model.Yas!.Value),
             Kilo = model.Kilo!.Value,
             FotografYolu = fotografYolu,
             HayvanSahibiId = sahip.Id
@@ -217,7 +246,7 @@ public class EvcilHayvanController(
             Ad = hayvan.Ad,
             Tur = hayvan.Tur,
             Irk = hayvan.Irk,
-            DogumTarihi = hayvan.DogumTarihi,
+            Yas = YasHesaplayici.YasHesapla(hayvan.DogumTarihi),
             Kilo = hayvan.Kilo,
             MevcutFotografYolu = hayvan.FotografYolu
         };
@@ -269,7 +298,12 @@ public class EvcilHayvanController(
         hayvan.Ad = model.Ad.Trim();
         hayvan.Tur = model.Tur.Trim();
         hayvan.Irk = model.Irk.Trim();
-        hayvan.DogumTarihi = model.DogumTarihi!.Value.Date;
+        // Kullanıcı yaşı değiştirmediyse mevcut doğum tarihi aynen korunur.
+        var mevcutYas = YasHesaplayici.YasHesapla(hayvan.DogumTarihi);
+        if (model.Yas!.Value != mevcutYas)
+        {
+            hayvan.DogumTarihi = DateTime.Today.AddYears(-model.Yas.Value);
+        }
         hayvan.Kilo = model.Kilo!.Value;
 
         try
@@ -301,26 +335,38 @@ public class EvcilHayvanController(
             return NotFound();
         }
 
-        var silModeli = await dbContext.EvcilHayvanlar
+        var hayvanVerisi = await dbContext.EvcilHayvanlar
             .AsNoTracking()
             .Where(e => e.Id == id && e.HayvanSahibiId == sahip.Id)
-            .Select(e => new EvcilHayvanSilViewModel
+            .Select(e => new
             {
-                Id = e.Id,
-                Ad = e.Ad,
-                Tur = e.Tur,
-                Irk = e.Irk,
-                DogumTarihi = e.DogumTarihi,
-                Kilo = e.Kilo,
-                FotografYolu = e.FotografYolu,
+                e.Id,
+                e.Ad,
+                e.Tur,
+                e.Irk,
+                e.DogumTarihi,
+                e.Kilo,
+                e.FotografYolu,
                 RandevusuVarMi = e.Randevular.Any()
             })
             .FirstOrDefaultAsync();
 
-        if (silModeli is null)
+        if (hayvanVerisi is null)
         {
             return NotFound();
         }
+
+        var silModeli = new EvcilHayvanSilViewModel
+        {
+            Id = hayvanVerisi.Id,
+            Ad = hayvanVerisi.Ad,
+            Tur = hayvanVerisi.Tur,
+            Irk = hayvanVerisi.Irk,
+            Yas = YasHesaplayici.YasHesapla(hayvanVerisi.DogumTarihi),
+            Kilo = hayvanVerisi.Kilo,
+            FotografYolu = hayvanVerisi.FotografYolu,
+            RandevusuVarMi = hayvanVerisi.RandevusuVarMi
+        };
 
         return View(silModeli);
     }

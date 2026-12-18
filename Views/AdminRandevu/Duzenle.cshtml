@@ -18,6 +18,10 @@
             <dd class="col-sm-9">@Model.HizmetAd (@Model.SureDakika dk - @Model.Ucret.ToString("C2"))</dd>
             <dt class="col-sm-3">Klinik</dt>
             <dd class="col-sm-9">@Model.KlinikAd</dd>
+            <dt class="col-sm-3">Mevcut Durum</dt>
+            <dd class="col-sm-9">
+                <partial name="_RandevuDurumRozeti" model="Model.MevcutDurum" />
+            </dd>
         </dl>
 
         <form asp-action="Duzenle" asp-route-id="@Model.Id" method="post">
@@ -28,11 +32,6 @@
                     <label asp-for="RandevuTarihi" class="form-label"></label>
                     <input asp-for="RandevuTarihi" type="datetime-local" step="60" asp-format="{0:yyyy-MM-ddTHH:mm}" class="form-control" />
                     <span asp-validation-for="RandevuTarihi" class="text-danger"></span>
-                </div>
-                <div class="col-md-6">
-                    <label asp-for="Durum" class="form-label"></label>
-                    <select asp-for="Durum" asp-items="ViewBag.Durumlar" class="form-select"></select>
-                    <span asp-validation-for="Durum" class="text-danger"></span>
                 </div>
             </div>
 

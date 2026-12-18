@@ -1,9 +1,10 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using VeterinerKlinigi.Models;
 
 namespace VeterinerKlinigi.ViewModels;
 
-// Admin randevu düzenleme ekranı için yalnızca tarih-saat ve durum düzenlenebilir form modeli.
+// Admin randevu düzenleme ekranı için yalnızca tarih-saati düzenlenebilir form modeli.
 public class AdminRandevuDuzenleViewModel
 {
     public int Id { get; set; }
@@ -22,12 +23,11 @@ public class AdminRandevuDuzenleViewModel
 
     public decimal Ucret { get; set; }
 
+    [BindNever]
+    public RandevuDurumu MevcutDurum { get; set; }
+
     [Required(ErrorMessage = "Randevu tarihi ve saati zorunludur.")]
     [DataType(DataType.DateTime)]
     [Display(Name = "Tarih ve Saat")]
     public DateTime? RandevuTarihi { get; set; }
-
-    [Required(ErrorMessage = "Randevu durumu zorunludur.")]
-    [Display(Name = "Durum")]
-    public RandevuDurumu Durum { get; set; }
 }

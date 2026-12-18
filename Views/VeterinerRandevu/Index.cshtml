@@ -42,16 +42,23 @@ else
                         <td class="text-end text-nowrap">
                             @if (randevu.Durum == RandevuDurumu.Bekliyor)
                             {
-                                <form asp-action="Onayla" asp-route-id="@randevu.Id" method="post" class="d-inline">
+                                <form asp-action="Onayla" asp-route-id="@randevu.Id" method="post" class="d-inline" onsubmit="return confirm('Bu randevuyu onaylamak istediğinizden emin misiniz?');">
                                     <button type="submit" class="btn btn-sm btn-success">Onayla</button>
                                 </form>
-                                <form asp-action="Reddet" asp-route-id="@randevu.Id" method="post" class="d-inline ms-1">
+                                <form asp-action="Reddet" asp-route-id="@randevu.Id" method="post" class="d-inline ms-1" onsubmit="return confirm('Bu randevuyu reddetmek istediğinizden emin misiniz? Bu işlem geri alınamaz.');">
                                     <button type="submit" class="btn btn-sm btn-danger">Reddet</button>
                                 </form>
                             }
                             else if (randevu.Durum == RandevuDurumu.Onaylandi)
                             {
-                                <a asp-controller="MuayeneNotu" asp-action="Yaz" asp-route-id="@randevu.Id" class="btn btn-sm btn-primary">Muayene notu yaz</a>
+                                if (randevu.RandevuTarihi <= DateTime.Now)
+                                {
+                                    <a asp-controller="MuayeneNotu" asp-action="Yaz" asp-route-id="@randevu.Id" class="btn btn-sm btn-primary">Muayene notu yaz</a>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">Randevu saati bekleniyor</span>
+                                }
                             }
                             else if (randevu.Durum == RandevuDurumu.Tamamlandi)
                             {

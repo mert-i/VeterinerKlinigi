@@ -39,6 +39,12 @@ public class MuayeneNotuController(
             return RedirectToAction(nameof(Duzenle), new { id });
         }
 
+        if (model.RandevuTarihi > DateTime.Now)
+        {
+            TempData["HataMesaji"] = "Randevu saati gelmeden muayene notu girilemez.";
+            return RedirectToAction("Index", "VeterinerRandevu");
+        }
+
         return View(model);
     }
 

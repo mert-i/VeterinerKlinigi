@@ -26,13 +26,15 @@ public class VeterinerMusaitlikController(UygulamaDbContext dbContext) : Control
             veterinerId = veterinerler[0].Id;
         }
 
-        var kayitlar = await dbContext.VeterinerMusaitlikler
+        // SQLite ORDER BY içinde TimeSpan desteklemediğinden sıralama bellek tarafında yapılır.
+        var kayitlar = (await dbContext.VeterinerMusaitlikler
             .AsNoTracking()
             .Include(m => m.Veteriner)
             .Where(m => !veterinerId.HasValue || m.VeterinerId == veterinerId.Value)
+            .ToListAsync())
             .OrderBy(m => m.Gun)
             .ThenBy(m => m.BaslangicSaati)
-            .ToListAsync();
+            .ToList();
 
         ViewBag.Veterinerler = new SelectList(veterinerler, nameof(Veteriner.Id), nameof(Veteriner.AdSoyad), veterinerId);
         ViewBag.VeterinerId = veterinerId;

@@ -28,9 +28,9 @@
             </div>
             <div class="row">
                 <div class="col-md-4 mb-3">
-                    <label asp-for="DogumTarihi" class="form-label"></label>
-                    <input asp-for="DogumTarihi" type="date" max="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control" />
-                    <span asp-validation-for="DogumTarihi" class="text-danger"></span>
+                    <label asp-for="Yas" class="form-label"></label>
+                    <input asp-for="Yas" type="number" min="0" max="40" step="1" class="form-control" />
+                    <span asp-validation-for="Yas" class="text-danger"></span>
                 </div>
                 <div class="col-md-4 mb-3">
                     <label asp-for="Kilo" class="form-label"></label>
