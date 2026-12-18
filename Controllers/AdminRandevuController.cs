@@ -31,6 +31,69 @@ public class AdminRandevuController(
     }
 
     [HttpGet]
+    public async Task<IActionResult> Duzenle(int id)
+    {
+        var model = await randevuServisi.AdminRandevuDuzenleFormGetirAsync(id);
+        if (model is null)
+        {
+            return NotFound();
+        }
+
+        if (model.Durum == RandevuDurumu.Tamamlandi)
+        {
+            TempData["HataMesaji"] = "Tamamlandı durumundaki randevu düzenlenemez.";
+            return RedirectToAction(nameof(Index));
+        }
+
+        DurumListesiniHazirla(model.Durum);
+        return View(model);
+    }
+
+    // Admin yalnızca randevunun tarih-saatini ve durumunu güncelleyebilir; kurallar serviste doğrulanır.
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Duzenle(int id, AdminRandevuDuzenleViewModel model)
+    {
+        if (!ModelState.IsValid)
+        {
+            var mevcut = await randevuServisi.AdminRandevuDuzenleFormGetirAsync(id);
+            if (mevcut is null)
+            {
+                return NotFound();
+            }
+
+            mevcut.RandevuTarihi = model.RandevuTarihi;
+            mevcut.Durum = model.Durum;
+            DurumListesiniHazirla(model.Durum);
+            return View(mevcut);
+        }
+
+        var sonuc = await randevuServisi.RandevuGuncelleAsync(id, model.RandevuTarihi!.Value, model.Durum);
+        if (sonuc.KayitBulunamadi)
+        {
+            return NotFound();
+        }
+
+        if (!sonuc.Basarili)
+        {
+            var mevcut = await randevuServisi.AdminRandevuDuzenleFormGetirAsync(id);
+            if (mevcut is null)
+            {
+                return NotFound();
+            }
+
+            ModelState.AddModelError(string.Empty, sonuc.HataMesaji ?? "Randevu güncellenemedi.");
+            mevcut.RandevuTarihi = model.RandevuTarihi;
+            mevcut.Durum = model.Durum;
+            DurumListesiniHazirla(model.Durum);
+            return View(mevcut);
+        }
+
+        TempData["BasariMesaji"] = "Randevu başarıyla güncellendi.";
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpGet]
     public async Task<IActionResult> Sil(int id)
     {
         var onayModeli = await randevuServisi.AdminRandevuOnayGetirAsync(id);
@@ -73,6 +136,11 @@ public class AdminRandevuController(
 
         ViewBag.Veterinerler = new SelectList(veterinerler, "Id", "AdSoyad", seciliVeterinerId);
 
+        DurumListesiniHazirla(seciliDurum);
+    }
+
+    private void DurumListesiniHazirla(RandevuDurumu? seciliDurum)
+    {
         var durumlar = new[]
         {
             new { Deger = (int)RandevuDurumu.Bekliyor, Ad = "Bekliyor" },

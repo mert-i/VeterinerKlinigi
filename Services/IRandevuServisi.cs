@@ -50,6 +50,10 @@ public interface IRandevuServisi
         int veterinerId,
         DateTime tarih,
         TimeSpan saat);
+
+    Task<AdminRandevuDuzenleViewModel?> AdminRandevuDuzenleFormGetirAsync(int randevuId);
+
+    Task<RandevuIslemSonucu> RandevuGuncelleAsync(int randevuId, DateTime yeniTarihSaat, RandevuDurumu yeniDurum);
 }
 
 // Servis işlemlerinin başarı, bulunamama ve Türkçe hata mesajı sonucunu taşır.

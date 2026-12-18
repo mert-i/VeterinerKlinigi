@@ -5,6 +5,8 @@ public class HizmetUygunlukDto
 {
     public bool Basarili { get; set; }
 
+    public bool HizmetBulundu { get; set; }
+
     public string? Mesaj { get; set; }
 
     public int HizmetId { get; set; }
