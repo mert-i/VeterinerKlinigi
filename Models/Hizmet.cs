@@ -25,7 +25,7 @@ public class Hizmet
     public int SureDakika { get; set; }
 
     [Precision(10, 2)]
-    [Range(0, 99999999.99, ErrorMessage = "Ücret 0 ile 99.999.999,99 arasında olmalıdır.")]
+    [Range(0.01, 99999999.99, ErrorMessage = "Ücret 0,01 ile 99.999.999,99 arasında olmalıdır.")]
     [DataType(DataType.Currency)]
     [Display(Name = "Ücret")]
     public decimal Ucret { get; set; }

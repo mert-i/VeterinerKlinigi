@@ -539,6 +539,11 @@ namespace VeterinerKlinigi.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("Aktif")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(true);
+
                     b.Property<string>("Eposta")
                         .IsRequired()
                         .HasMaxLength(150)

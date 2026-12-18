@@ -11,6 +11,12 @@
         <div class="col-md-6 mb-3"><label asp-for="Telefon" class="form-label"></label><input asp-for="Telefon" class="form-control" /><span asp-validation-for="Telefon" class="text-danger"></span></div>
         <div class="col-md-6 mb-3"><label asp-for="Eposta" class="form-label"></label><input asp-for="Eposta" class="form-control" /><span asp-validation-for="Eposta" class="text-danger"></span></div>
         <div class="col-md-12 mb-3"><label asp-for="KlinikId" class="form-label"></label><select asp-for="KlinikId" asp-items="ViewBag.KlinikId" class="form-select"><option value="">Klinik seçiniz</option></select><span asp-validation-for="KlinikId" class="text-danger"></span></div>
+        <div class="col-md-12 mb-3">
+            <div class="form-check form-switch">
+                <input asp-for="Aktif" class="form-check-input" type="checkbox" />
+                <label asp-for="Aktif" class="form-check-label"></label>
+            </div>
+        </div>
     </div>
     <fieldset class="mb-3"><legend class="fs-6">Verebildiği Hizmetler</legend>
     @foreach (var secenek in (MultiSelectList)ViewBag.Hizmetler)

@@ -47,6 +47,10 @@ public class UygulamaDbContext : IdentityDbContext<IdentityUser>
     {
         // Veteriner ile hizmet arasındaki çoka-çok ilişki. Ara tablo satırları EF tarafından yönetilir.
         modelBuilder.Entity<Veteriner>()
+            .Property(v => v.Aktif)
+            .HasDefaultValue(true);
+
+        modelBuilder.Entity<Veteriner>()
             .HasMany(v => v.Hizmetler)
             .WithMany(h => h.Veterinerler)
             .UsingEntity(ara => ara.ToTable("VeterinerHizmet"));

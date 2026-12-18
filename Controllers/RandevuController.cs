@@ -82,7 +82,7 @@ public class RandevuController(
     {
         var veterinerler = await dbContext.Veterinerler
             .AsNoTracking()
-            .Where(v => v.Hizmetler.Any(h => h.Id == hizmetId))
+            .Where(v => v.Aktif && v.Hizmetler.Any(h => h.Id == hizmetId))
             .OrderBy(v => v.AdSoyad)
             .Select(v => new
             {
@@ -199,7 +199,7 @@ public class RandevuController(
         {
             var veterinerler = await dbContext.Veterinerler
                 .AsNoTracking()
-                .Where(v => v.Hizmetler.Any(h => h.Id == model.HizmetId.Value))
+                .Where(v => v.Aktif && v.Hizmetler.Any(h => h.Id == model.HizmetId.Value))
                 .OrderBy(v => v.AdSoyad)
                 .Select(v => new { v.Id, Gorunum = $"{v.AdSoyad} ({v.UzmanlikAlani})" })
                 .ToListAsync();

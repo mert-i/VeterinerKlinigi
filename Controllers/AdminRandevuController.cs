@@ -48,43 +48,46 @@ public class AdminRandevuController(
         return View(model);
     }
 
-    // Admin yalnızca Bekliyor veya Onaylandi randevuların tarih-saatini güncelleyebilir; kurallar serviste doğrulanır.
+    // Mevcut randevunun tarih ve saati hiçbir koşulda değiştirilemez; formdan gelen farklı tarih/saat reddedilir.
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Duzenle(int id, AdminRandevuDuzenleViewModel model)
     {
-        if (!ModelState.IsValid)
-        {
-            var mevcut = await randevuServisi.AdminRandevuDuzenleFormGetirAsync(id);
-            if (mevcut is null)
-            {
-                return NotFound();
-            }
-
-            mevcut.RandevuTarihi = model.RandevuTarihi;
-            return View(mevcut);
-        }
-
-        var sonuc = await randevuServisi.RandevuGuncelleAsync(id, model.RandevuTarihi!.Value);
-        if (sonuc.KayitBulunamadi)
+        var mevcut = await randevuServisi.AdminRandevuDuzenleFormGetirAsync(id);
+        if (mevcut is null)
         {
             return NotFound();
         }
 
-        if (!sonuc.Basarili)
+        if (model.RandevuTarihi.HasValue && mevcut.RandevuTarihi.HasValue)
         {
-            var mevcut = await randevuServisi.AdminRandevuDuzenleFormGetirAsync(id);
-            if (mevcut is null)
-            {
-                return NotFound();
-            }
+            var gelenDakika = new DateTime(
+                model.RandevuTarihi.Value.Year,
+                model.RandevuTarihi.Value.Month,
+                model.RandevuTarihi.Value.Day,
+                model.RandevuTarihi.Value.Hour,
+                model.RandevuTarihi.Value.Minute,
+                0);
+            var mevcutDakika = new DateTime(
+                mevcut.RandevuTarihi.Value.Year,
+                mevcut.RandevuTarihi.Value.Month,
+                mevcut.RandevuTarihi.Value.Day,
+                mevcut.RandevuTarihi.Value.Hour,
+                mevcut.RandevuTarihi.Value.Minute,
+                0);
 
-            ModelState.AddModelError(string.Empty, sonuc.HataMesaji ?? "Randevu güncellenemedi.");
-            mevcut.RandevuTarihi = model.RandevuTarihi;
+            if (gelenDakika != mevcutDakika)
+            {
+                ModelState.AddModelError(string.Empty, "Mevcut randevunun tarih ve saati değiştirilemez.");
+            }
+        }
+
+        if (!ModelState.IsValid)
+        {
             return View(mevcut);
         }
 
-        TempData["BasariMesaji"] = "Randevu tarih ve saati başarıyla güncellendi.";
+        TempData["HataMesaji"] = "Mevcut randevunun tarih ve saati değiştirilemez.";
         return RedirectToAction(nameof(Index));
     }
 

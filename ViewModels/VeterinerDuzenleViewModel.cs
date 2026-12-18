@@ -32,6 +32,9 @@ public class VeterinerDuzenleViewModel
     [Display(Name = "Klinik")]
     public int? KlinikId { get; set; }
 
+    [Display(Name = "Çalışıyor")]
+    public bool Aktif { get; set; } = true;
+
     [Display(Name = "Verebildiği Hizmetler")]
     public List<int> HizmetIdleri { get; set; } = [];
 }

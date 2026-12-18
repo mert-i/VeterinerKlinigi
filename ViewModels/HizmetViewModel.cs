@@ -20,7 +20,7 @@ public class HizmetViewModel
     public int? SureDakika { get; set; }
 
     [Required(ErrorMessage = "Ücret zorunludur.")]
-    [Range(typeof(decimal), "0", "99999999.99", ErrorMessage = "Ücret 0 ile 99.999.999,99 arasında olmalıdır.")]
+    [Range(0.01, 99999999.99, ErrorMessage = "Ücret 0,01 ile 99.999.999,99 arasında olmalıdır.")]
     [RegularExpression(@"^\d+(?:[,.]\d{1,2})?$", ErrorMessage = "Ücret virgül veya nokta kullanarak en fazla iki ondalık basamaklı olmalıdır.")]
     [DataType(DataType.Currency)]
     [Display(Name = "Ücret")]

@@ -18,25 +18,21 @@
             <dd class="col-sm-9">@Model.HizmetAd (@Model.SureDakika dk - @Model.Ucret.ToString("C2"))</dd>
             <dt class="col-sm-3">Klinik</dt>
             <dd class="col-sm-9">@Model.KlinikAd</dd>
+            <dt class="col-sm-3">Tarih ve Saat</dt>
+            <dd class="col-sm-9">@Model.RandevuTarihi?.ToString("dd.MM.yyyy HH:mm")</dd>
             <dt class="col-sm-3">Mevcut Durum</dt>
             <dd class="col-sm-9">
                 <partial name="_RandevuDurumRozeti" model="Model.MevcutDurum" />
             </dd>
         </dl>
 
+        <div class="alert alert-info mb-3">
+            Mevcut randevunun tarih ve saati değiştirilemez. Değişiklik gerekiyorsa randevuyu iptal edip yeniden randevu oluşturabilirsiniz.
+        </div>
+
         <form asp-action="Duzenle" asp-route-id="@Model.Id" method="post">
             <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
-
-            <div class="row g-3 mb-4">
-                <div class="col-md-6">
-                    <label asp-for="RandevuTarihi" class="form-label"></label>
-                    <input asp-for="RandevuTarihi" type="datetime-local" step="60" asp-format="{0:yyyy-MM-ddTHH:mm}" class="form-control" />
-                    <span asp-validation-for="RandevuTarihi" class="text-danger"></span>
-                </div>
-            </div>
-
-            <button type="submit" class="btn btn-primary">Kaydet</button>
-            <a asp-action="Index" class="btn btn-secondary">Vazgeç</a>
+            <a asp-action="Index" class="btn btn-secondary">Listeye Dön</a>
         </form>
     </div>
 </div>

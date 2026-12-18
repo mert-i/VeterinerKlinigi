@@ -42,6 +42,9 @@ public class Veteriner
     [Display(Name = "Klinik")]
     public int KlinikId { get; set; }
 
+    [Display(Name = "Çalışıyor")]
+    public bool Aktif { get; set; } = true;
+
     [ForeignKey(nameof(KlinikId))]
     public Klinik Klinik { get; set; } = null!;
 

@@ -177,6 +177,7 @@ public class VeterinerController(
             Telefon = veteriner.Telefon,
             Eposta = veteriner.Eposta,
             KlinikId = veteriner.KlinikId,
+            Aktif = veteriner.Aktif,
             HizmetIdleri = veteriner.Hizmetler.Select(h => h.Id).ToList()
         };
 
@@ -227,6 +228,7 @@ public class VeterinerController(
         veteriner.Telefon = model.Telefon.Trim();
         veteriner.Eposta = yeniEposta;
         veteriner.KlinikId = model.KlinikId!.Value;
+        veteriner.Aktif = model.Aktif;
 
         var seciliHizmetler = await dbContext.Hizmetler
             .Where(h => model.HizmetIdleri.Contains(h.Id))

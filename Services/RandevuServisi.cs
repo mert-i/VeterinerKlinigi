@@ -30,7 +30,7 @@ public class RandevuServisi(UygulamaDbContext dbContext) : IRandevuServisi
             .Include(v => v.Hizmetler)
             .FirstOrDefaultAsync(v => v.Id == veterinerId);
 
-        if (veteriner is null || veteriner.Hizmetler.All(h => h.Id != hizmetId))
+        if (veteriner is null || !veteriner.Aktif || veteriner.Hizmetler.All(h => h.Id != hizmetId))
         {
             return [];
         }
@@ -83,6 +83,11 @@ public class RandevuServisi(UygulamaDbContext dbContext) : IRandevuServisi
         if (veteriner is null)
         {
             return RandevuIslemSonucu.Hata("Seçilen veteriner bulunamadı.");
+        }
+
+        if (!veteriner.Aktif)
+        {
+            return RandevuIslemSonucu.Hata("Seçilen veteriner şu anda çalışmıyor, randevu alınamaz.");
         }
 
         if (veteriner.Hizmetler.All(h => h.Id != hizmetId))
@@ -589,116 +594,16 @@ public class RandevuServisi(UygulamaDbContext dbContext) : IRandevuServisi
             .FirstOrDefaultAsync();
     }
 
-    // Admin için randevunun yalnızca tarih-saatini iş kurallarına göre günceller; durum değiştirilemez.
+    // Mevcut randevunun tarih ve saati hiçbir koşulda değiştirilemez.
     public async Task<RandevuIslemSonucu> RandevuGuncelleAsync(int randevuId, DateTime yeniTarihSaat)
     {
-        var normalizeTarihSaat = new DateTime(
-            yeniTarihSaat.Year,
-            yeniTarihSaat.Month,
-            yeniTarihSaat.Day,
-            yeniTarihSaat.Hour,
-            yeniTarihSaat.Minute,
-            0);
+        var mevcut = await dbContext.Randevular
+            .AsNoTracking()
+            .AnyAsync(r => r.Id == randevuId);
 
-        await using var transaction = await dbContext.Database.BeginTransactionAsync();
-
-        try
-        {
-            var randevu = await dbContext.Randevular
-                .Include(r => r.Klinik)
-                .FirstOrDefaultAsync(r => r.Id == randevuId);
-
-            if (randevu is null)
-            {
-                await transaction.RollbackAsync();
-                return RandevuIslemSonucu.Bulunamadi();
-            }
-
-            if (randevu.Durum != RandevuDurumu.Bekliyor)
-            {
-                await transaction.RollbackAsync();
-                return RandevuIslemSonucu.Hata(
-                    "Yalnızca 'Bekliyor' durumundaki randevuların tarih-saati düzenlenebilir.");
-            }
-
-            if (normalizeTarihSaat <= DateTime.Now)
-            {
-                await transaction.RollbackAsync();
-                return RandevuIslemSonucu.Hata("Randevu tarihi ve saati gelecek bir zaman olmalıdır.");
-            }
-
-            var gunBaslangic = normalizeTarihSaat.Date;
-            var gunBitis = gunBaslangic.AddDays(1);
-            var yeniBaslangicSaati = normalizeTarihSaat.TimeOfDay;
-            var yeniBitisSaati = yeniBaslangicSaati + TimeSpan.FromMinutes(randevu.SureDakika);
-
-            if (CalismaKurallari.OgleArasiIleCakisiyorMu(yeniBaslangicSaati, yeniBitisSaati))
-            {
-                await transaction.RollbackAsync();
-                return RandevuIslemSonucu.Hata("12:00-13:00 öğle arasında randevu alınamaz.");
-            }
-
-            // Veterinerin o günkü müsaitlik aralıkları klinik çalışma saatleriyle kesiştirilir.
-            var musaitlikler = await dbContext.VeterinerMusaitlikler
-                .AsNoTracking()
-                .Where(m => m.VeterinerId == randevu.VeterinerId && m.Gun == gunBaslangic.DayOfWeek)
-                .ToListAsync();
-
-            var klinikAcilis = randevu.Klinik.AcilisSaati;
-            var klinikKapanis = randevu.Klinik.KapanisSaati;
-
-            var musaitlikUygunMu = musaitlikler.Any(m =>
-            {
-                var etkinBaslangic = m.BaslangicSaati > klinikAcilis ? m.BaslangicSaati : klinikAcilis;
-                var etkinBitis = m.BitisSaati < klinikKapanis ? m.BitisSaati : klinikKapanis;
-                return etkinBitis > etkinBaslangic
-                    && yeniBaslangicSaati >= etkinBaslangic
-                    && yeniBitisSaati <= etkinBitis;
-            });
-
-            if (!musaitlikUygunMu)
-            {
-                await transaction.RollbackAsync();
-                return RandevuIslemSonucu.Hata(
-                    "Seçilen tarih ve saat veterinerin müsaitlik veya klinik çalışma saatleri dışındadır.");
-            }
-
-            var yeniBitisTarihSaat = normalizeTarihSaat.AddMinutes(randevu.SureDakika);
-
-            // Randevunun kendisi hariç tutulur; yalnızca aktif (Bekliyor/Onaylandi) randevularla çakışma kontrol edilir.
-            var ayniGunAktifRandevular = await dbContext.Randevular
-                .AsNoTracking()
-                .Where(r => r.Id != randevu.Id
-                    && r.VeterinerId == randevu.VeterinerId
-                    && r.RandevuTarihi >= gunBaslangic
-                    && r.RandevuTarihi < gunBitis
-                    && (r.Durum == RandevuDurumu.Bekliyor || r.Durum == RandevuDurumu.Onaylandi))
-                .Select(r => new { r.RandevuTarihi, r.SureDakika })
-                .ToListAsync();
-
-            var cakismaVar = ayniGunAktifRandevular.Any(r =>
-                normalizeTarihSaat < r.RandevuTarihi.AddMinutes(r.SureDakika) &&
-                yeniBitisTarihSaat > r.RandevuTarihi);
-
-            if (cakismaVar)
-            {
-                await transaction.RollbackAsync();
-                return RandevuIslemSonucu.Hata(
-                    "Seçilen saat dilimi veterinerin başka bir aktif randevusu ile çakışmaktadır.");
-            }
-
-            randevu.RandevuTarihi = normalizeTarihSaat;
-
-            await dbContext.SaveChangesAsync();
-            await transaction.CommitAsync();
-
-            return RandevuIslemSonucu.Basari(randevu.Id);
-        }
-        catch
-        {
-            await transaction.RollbackAsync();
-            return RandevuIslemSonucu.Hata("Randevu güncellenirken beklenmeyen bir hata oluştu.");
-        }
+        return mevcut
+            ? RandevuIslemSonucu.Hata("Mevcut randevunun tarih ve saati değiştirilemez.")
+            : RandevuIslemSonucu.Bulunamadi();
     }
 
     // Seçilen hizmet ve tarih için o hizmeti verebilen veterinerleri ve uygun saat dilimlerini getirir.
@@ -753,7 +658,7 @@ public class RandevuServisi(UygulamaDbContext dbContext) : IRandevuServisi
 
         var veterinerler = await dbContext.Veterinerler
             .AsNoTracking()
-            .Where(v => v.Hizmetler.Any(h => h.Id == hizmet.Id))
+            .Where(v => v.Aktif && v.Hizmetler.Any(h => h.Id == hizmet.Id))
             .OrderBy(v => v.AdSoyad)
             .Select(v => new
             {

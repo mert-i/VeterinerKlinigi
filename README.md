@@ -44,10 +44,10 @@ dotnet run
 
 | Rol | Ad Soyad / Açıklama | E-posta | Şifre | Temel Yetkiler |
 | --- | --- | --- | --- | --- |
-| `Admin` | Sistem Yöneticisi | `b231210012@sakarya.edu.tr` | `sau` | Yönetim özeti, klinik bilgileri, hizmet CRUD, veteriner CRUD (Identity hesabı ile), veteriner müsaitlikleri, tüm randevuları filtreleme/düzenleme/silme, admin rapor API'si |
-| `Veteriner` | Dr. Ahmet Yılmaz | `veteriner1@klinik.com` | `123` | Yalnızca kendi randevularını görüntüleme, `Bekliyor` randevuları onaylama/reddetme, onaylanan randevulara muayene notu yazma (`Tamamlandi` geçişi), randevulu hayvanların aşı geçmişini görme ve aşı ekleme |
+| `Admin` | Sistem Yöneticisi | `b231210012@sakarya.edu.tr` | `sau` | Yönetim özeti, klinik bilgileri, hizmet CRUD, veteriner CRUD (Identity hesabı ve `Çalışıyor`/`Çalışmıyor` durumu ile), veteriner müsaitlikleri, tüm randevuları filtreleme/iptal etme/silme, admin rapor API'si ve şifre değiştirme |
+| `Veteriner` | Dr. Ahmet Yılmaz | `veteriner1@klinik.com` | `123` | Yalnızca kendi randevularını görüntüleme, `Bekliyor` randevuları onaylama/reddetme, `Bekliyor`/`Onaylandi` randevuları iptal etme, saati gelmiş randevulara muayene notu yazma (`Tamamlandi` geçişi), randevulu hayvanların aşı geçmişini görme/aşı ekleme ve kendi profil/şifre yönetimi |
 | `Veteriner` | Dr. Zeynep Kaya | `veteriner2@klinik.com` | `123` | Yukarıdaki `Veteriner` yetkilerinin tamamı |
-| `HayvanSahibi` | Mehmet Demir | `sahip@klinik.com` | `123` | Kendi evcil hayvanlarını yönetme (fotoğraf yükleme dahil), aşı takibi, adımlı randevu alma, randevu iptali, muayene notu görüntüleme ve `/mcp` üzerinden yapay zekâ araçlarına erişim |
+| `HayvanSahibi` | Mehmet Demir | `sahip@klinik.com` | `123` | Kendi evcil hayvanlarını yaş girişiyle yönetme (fotoğraf yükleme dahil), aşı takibi, aktif hekimlerle adımlı randevu alma, `Bekliyor` randevuyu iptal etme (`IptalEdildi`), muayene notu görüntüleme, kendi profil/şifre yönetimi ve `/mcp` üzerinden yapay zekâ araçlarına erişim |
 
 ---
 
@@ -95,6 +95,7 @@ erDiagram
         string Eposta
         string IdentityUserId
         int KlinikId FK
+        bool Aktif
     }
 
     VeterinerMusaitlik {
@@ -159,10 +160,16 @@ erDiagram
 
 - **Klinik – Hizmet / Veteriner / Randevu (1-N):** Her hizmet, veteriner ve randevu bir kliniğe bağlıdır.
 - **Veteriner – Hizmet (N-N):** Bir veteriner birden fazla hizmet verebilir, bir hizmet birden fazla veteriner tarafından sunulabilir (`VeterinerHizmet` ara tablosu).
-- **Veteriner – VeterinerMusaitlik (1-N):** Veterinerlerin haftanın günlerine göre çalışma saat aralıklarını tutar.
+- **Veteriner – VeterinerMusaitlik (1-N):** Veterinerlerin haftanın günlerine göre çalışma saat aralıklarını tutar; her gün için en fazla bir kayıt oluşturulabilir.
 - **HayvanSahibi – EvcilHayvan (1-N):** Her hayvan sahibi bir Identity kullanıcısıyla eşleşir ve yalnızca kendi evcil hayvanlarını yönetebilir.
 - **EvcilHayvan – AsiKaydi (1-N):** Hayvana uygulanan geçmiş ve sonraki doz tarihli aşı kayıtlarını saklar.
 - **Randevu – MuayeneNotu (1-0..1):** Her randevuda en fazla bir muayene notu bulunabilir (`RandevuId` tekil yabancı anahtardır).
+
+### Öne Çıkan İş Kuralları
+
+- **Randevu Durum Akışı:** Randevular `Bekliyor`, `Onaylandi`, `Reddedildi`, `Tamamlandi` ve `IptalEdildi` durumlarına sahiptir; tüm geçişler `RandevuServisi` içinde sunucu tarafında denetlenir (`Reddedildi`, `Tamamlandi` ve `IptalEdildi` son durumlardır). Mevcut randevuların tarih ve saati admin dahil hiçbir rol tarafından sonradan değiştirilemez.
+- **Sabit Öğle Arası ve Hekim Aktifliği:** Tüm veterinerler ve günler için `12:00–13:00` öğle arasıdır; uygun saat üretiminde, web/API randevu oluşturmada ve MCP araçlarında bu aralıkla çakışan saatler elenir. `Çalışmıyor` (`Aktif = false`) durumundaki hekimlerden yeni randevu alınamaz; ancak geçmiş ve mevcut randevuları korunur.
+- **Benzersiz Telefon ve İsteğe Bağlı Adres:** Telefon numaraları `ITelefonServisi` ile normalleştirilip (`+90` / baştaki `0` temizlenerek son 10 hane) `HayvanSahibi` ve `Veteriner` genelinde benzersiz doğrulanır. Kayıt ve profil formlarında adres alanı isteğe bağlıdır.
 
 ---
 
@@ -170,28 +177,31 @@ erDiagram
 
 ### Ziyaretçi (Giriş Yapmamış Kullanıcı)
 - Ana sayfada klinik bilgilerini, çalışma saatlerini ve sunulan hizmet listesini görüntüleme.
-- Yeni hayvan sahibi hesabı oluşturma (`/Hesap/Kayit`) ve giriş yapma (`/Hesap/Giris`).
+- Yeni hayvan sahibi hesabı oluşturma (`/Hesap/Kayit`; adres isteğe bağlı, telefon benzersizlik kontrollü) ve giriş yapma (`/Hesap/Giris`).
 - Herkese açık REST API uçlarını sorgulama.
 
 ### Admin (`Admin` Rolü)
 - Yönetim özet ekranında toplam randevu, bekleyen randevu, evcil hayvan ve veteriner sayılarını görüntüleme (`/Yonetim`).
 - Klinik çalışma saatlerini ve iletişim bilgilerini görüntüleme/güncelleme (`/Klinik`).
 - Hizmet ekleme, düzenleme ve silme (`/Hizmet`).
-- Veteriner ekleme, düzenleme, silme ve hizmet eşleştirmesi; veteriner ile birlikte Identity hesabını yönetme (`/Veteriner`).
-- Veteriner haftalık müsaitlik aralıklarını yönetme (`/VeterinerMusaitlik`).
-- Tüm randevuları durum, veteriner ve tarih aralığına göre filtreleme; `Tamamlandi` dışındaki randevuların tarih-saat ve durumunu kurallara uygun güncelleme (`/AdminRandevu/Duzenle`) veya randevu silme.
+- Veteriner ekleme, düzenleme, silme ve hizmet eşleştirmesi; veteriner eklenirken hafta içi (`Pazartesi–Cuma`) otomatik `09:00–18:00` müsaitlik oluşturulması, düzenleme sayfasından `Çalışıyor / Çalışmıyor` (`Aktif`) durumunu değiştirme ve Identity hesabını yönetme (`/Veteriner`). Randevusu bulunan veteriner silinemez.
+- Veteriner haftalık müsaitlik aralıklarını yönetme (`/VeterinerMusaitlik`; gün başına en fazla bir kayıt, `12:00–13:00` öğle arası bilgilendirmesi).
+- Tüm randevuları durum (`İptal edildi` dahil), veteriner ve tarih aralığına göre filtreleme; `Bekliyor` veya `Onaylandi` durumundaki randevuları iptal etme (`IptalEdildi`) veya silme (`/AdminRandevu`). Mevcut randevuların tarih ve saati salt okunur olup değiştirilemez.
 - Tamamlanan randevular üzerinden hizmet bazlı ciro rapor API'sine erişme.
+- Sağ üst kullanıcı menüsünden (`KullaniciBilgisiViewComponent`) şifre değiştirme (`/Hesap/SifreDegistir`) ve çıkış yapma.
 
 ### Veteriner (`Veteriner` Rolü)
 - Yalnızca kendisine atanmış randevuları listeleme (`/VeterinerRandevu`).
-- `Bekliyor` durumundaki randevuları `Onaylandı` veya `Reddedildi` olarak güncelleme.
-- `Onaylandı` / `Tamamlandı` durumundaki randevulara tanı ve tedavi notu ekleme/güncelleme (`/MuayeneNotu`); not kaydedildiğinde randevunun `Tamamlandı` durumuna geçmesi.
+- `Bekliyor` durumundaki randevuları onaylama veya reddetme (onay pencereli); `Bekliyor` veya `Onaylandi` durumundaki kendi randevularını iptal etme (`IptalEdildi`).
+- Randevu saati gelmiş `Onaylandi` / `Tamamlandi` durumundaki randevulara tanı ve tedavi notu ekleme/güncelleme (`/MuayeneNotu`); not kaydedildiğinde randevunun `Tamamlandi` durumuna geçmesi.
 - Randevusu bulunan evcil hayvanların aşı kayıtlarını görüntüleme ve yeni aşı kaydı ekleme (`/AsiKaydi`).
+- Sağ üst kullanıcı menüsü üzerinden (`Dr. AdSoyad`) kendi profilini görüntüleme/düzenleme ve şifre değiştirme (`/Profil`; e-posta salt okunur).
 
 ### Hayvan Sahibi (`HayvanSahibi` Rolü)
-- Yalnızca kendine ait evcil hayvanları ekleme, düzenleme, silme, detaylarını ve fotoğraflarını yönetme (`/EvcilHayvan`).
+- Yalnızca kendine ait evcil hayvanları yaş girişiyle (`0–40`) ekleme, düzenleme, silme, detaylarını ve fotoğraflarını yönetme (`/EvcilHayvan`).
 - Kendi hayvanlarının aşı geçmişini ve yaklaşan dozlarını yönetme (`/AsiKaydi`).
-- Hizmet, veteriner, tarih ve sunucuda çakışma kontrollü uygun saat dilimi seçerek randevu alma (`/Randevu/Al`), `Bekliyor` durumundaki randevuyu iptal etme ve tamamlanan randevuların muayene notunu görüntüleme.
+- Hizmet, aktif (`Çalışıyor`) veteriner, tarih ve sunucuda çakışma/öğle arası kontrollü uygun saat dilimi seçerek randevu alma (`/Randevu/Al`), `Bekliyor` durumundaki randevuyu iptal etme (`IptalEdildi`) ve tamamlanan randevuların muayene notunu görüntüleme.
+- Sağ üst kullanıcı menüsü üzerinden kendi profilini (`AdSoyad`, `Telefon`, isteğe bağlı `Adres`; e-posta salt okunur) ve şifresini yönetme (`/Profil`).
 - `/mcp` ucu üzerinden Basic kimlik doğrulamasıyla yapay zekâ araçlarını kullanma.
 
 ---
@@ -206,7 +216,7 @@ Tüm API uçları entity nesnelerini doğrudan döndürmez; yalnızca DTO projek
 | `GET` | `/api/hizmetler/{id}` | Herkese açık | Belirtilen hizmetin DTO detayını döndürür | `200`, `404` |
 | `GET` | `/api/veterinerler` | Herkese açık | Veterinerleri klinik adı ve sundukları hizmetlerle listeler (`?uzmanlik=` ile uzmanlık filtresi; hassas alanlar hariç) | `200` |
 | `GET` | `/api/veterinerler/{id}` | Herkese açık | Belirtilen veterinerin DTO detayını döndürür | `200`, `404` |
-| `GET` | `/api/uygun-saatler?hizmetId=&tarih=yyyy-MM-dd` | Herkese açık | Hizmet ve tarih için o hizmeti verebilen veterinerlerin boş saat dilimlerini döndürür | `200`, `400`, `404` |
+| `GET` | `/api/uygun-saatler?hizmetId=&tarih=yyyy-MM-dd` | Herkese açık | Hizmet ve tarih için o hizmeti verebilen aktif (`Çalışıyor`) veterinerlerin `12:00–13:00` öğle arası hariç boş saat dilimlerini döndürür | `200`, `400`, `404` |
 | `GET` | `/api/raporlar/hizmet-ozeti` | `Admin` (Cookie) | `Tamamlandi` durumundaki randevulara göre hizmet başına randevu sayısı ve toplam ciro özetini döndürür | `200`, `302` / `401`, `403` |
 
 ### Örnek İstek ve Yanıt (`/api/uygun-saatler`)

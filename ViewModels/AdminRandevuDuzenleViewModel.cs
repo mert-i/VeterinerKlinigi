@@ -26,8 +26,6 @@ public class AdminRandevuDuzenleViewModel
     [BindNever]
     public RandevuDurumu MevcutDurum { get; set; }
 
-    [Required(ErrorMessage = "Randevu tarihi ve saati zorunludur.")]
-    [DataType(DataType.DateTime)]
     [Display(Name = "Tarih ve Saat")]
     public DateTime? RandevuTarihi { get; set; }
 }
